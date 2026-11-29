@@ -11,7 +11,7 @@ import { palette } from '@/constants/app-theme';
 import { useDishes } from '@/state/dishes';
 
 export default function HomeScreen() {
-  const { totals } = useDishes();
+  const { totals, goals } = useDishes();
   const [activeModal, setActiveModal] = useState<'add' | 'list' | null>(null);
 
   return (
@@ -27,10 +27,10 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.container}>
           <Text style={styles.heading}>Сегодня употреблено:</Text>
-          <MacroCard title="Калории" value={totals.calories} color={palette.orange} progress={totals.calories} />
-          <MacroCard title="Белок" value={totals.protein} color="#93c5fd" progress={totals.protein} />
-          <MacroCard title="Жиры" value={totals.fat} color={palette.green} progress={totals.fat} />
-          <MacroCard title="Углеводы" value={totals.carbs} color={palette.yellow} progress={totals.carbs} />
+          <MacroCard title="Калории" value={totals.calories} goal={goals.calories} color={palette.orange} progress={totals.calories} />
+          <MacroCard title="Белок" value={totals.protein} goal={goals.protein} color="#93c5fd" progress={totals.protein} />
+          <MacroCard title="Жиры" value={totals.fat} goal={goals.fat} color={palette.green} progress={totals.fat} />
+          <MacroCard title="Углеводы" value={totals.carbs} goal={goals.carbs} color={palette.yellow} progress={totals.carbs} />
           <View style={styles.actions}>
             <Pressable style={[styles.button, styles.listButton]} onPress={() => setActiveModal('list')}>
               <Text style={styles.listButtonText}>Список добавленных</Text>

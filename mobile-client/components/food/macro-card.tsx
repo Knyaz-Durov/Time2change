@@ -6,14 +6,15 @@ type Props = {
   value: number;
   color: string;
   progress: number;
+  goal: number;
 };
 
-export function MacroCard({ title, value, color, progress }: Props) {
+export function MacroCard({ title, value, color, progress, goal }: Props) {
   return (
     <View style={styles.card}>
-      <Text style={[styles.value, { color }]}>{title}: {value} / 100</Text>
+      <Text style={[styles.value, { color }]}>{title}: {value} / {goal}</Text>
       <View style={styles.track}>
-        <View style={[styles.fill, { backgroundColor: color, width: `${Math.min(progress, 100)}%` }]} />
+        <View style={[styles.fill, { backgroundColor: color, width: `${goal > 0 ? Math.min(progress / goal * 100, 100) : 0}%` }]} />
       </View>
     </View>
   );

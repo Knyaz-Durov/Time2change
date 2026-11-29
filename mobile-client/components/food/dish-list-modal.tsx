@@ -5,7 +5,7 @@ import { useDishes } from '@/state/dishes';
 type Props = { visible: boolean; onClose: () => void };
 
 export function DishListModal({ visible, onClose }: Props) {
-  const { dishes } = useDishes();
+  const { dishes, removeDish } = useDishes();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
@@ -23,10 +23,13 @@ export function DishListModal({ visible, onClose }: Props) {
               <Text style={styles.empty}>Пока ничего не добавлено</Text>
             ) : dishes.map((dish, index) => (
               <View key={dish.id} style={styles.item}>
-                <Text style={styles.name}>{index + 1}. {dish.name}</Text>
-                <Text style={styles.macros}>
-                  К: {dish.calories}  Б: {dish.protein}  Ж: {dish.fat}  У: {dish.carbs}
-                </Text>
+                <View style={styles.itemHeader}>
+                  <Text style={styles.name}>{index + 1}. {dish.name}</Text>
+                  <Pressable onPress={() => removeDish(dish.id)} accessibilityRole="button" accessibilityLabel={`Удалить ${dish.name}`} hitSlop={8}>
+                    <Text style={styles.delete}>Удалить</Text>
+                  </Pressable>
+                </View>
+                <Text style={styles.macros}>К: {dish.calories}  Б: {dish.protein}  Ж: {dish.fat}  У: {dish.carbs}</Text>
               </View>
             ))}
           </ScrollView>
@@ -45,6 +48,8 @@ const styles = StyleSheet.create({
   list: { gap: 10 },
   empty: { color: palette.muted, fontSize: 15, paddingVertical: 16 },
   item: { backgroundColor: palette.surfaceRaised, borderRadius: 14, padding: 14 },
+  itemHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   name: { color: palette.text, fontSize: 16, fontWeight: '700', marginBottom: 6 },
+  delete: { color: '#f7768e', fontSize: 13, fontWeight: '600', marginLeft: 10, marginBottom: 6 },
   macros: { color: palette.muted, fontSize: 14 },
 });
