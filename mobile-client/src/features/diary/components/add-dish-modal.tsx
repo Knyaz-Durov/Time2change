@@ -3,26 +3,15 @@ import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { palette } from '@/constants/app-theme';
-import { useDishes } from '@/state/dishes';
+import { palette } from '@/shared/theme/palette';
+import { useAppStore } from '@/state/app-store';
+
+import { fields, quickFoods, type NumberField } from '../food-presets';
 
 type Props = { visible: boolean; onClose: () => void };
-type NumberField = 'calories' | 'protein' | 'fat' | 'carbs';
-
-const fields: { key: NumberField; label: string; maxLength: number }[] = [
-  { key: 'calories', label: 'Калории', maxLength: 4 },
-  { key: 'protein', label: 'Белок', maxLength: 3 },
-  { key: 'fat', label: 'Жиры', maxLength: 3 },
-  { key: 'carbs', label: 'Углеводы', maxLength: 3 },
-];
-const quickFoods: { name: string; values: Record<NumberField, string> }[] = [
-  { name: 'Яйцо', values: { calories: '78', protein: '6', fat: '5', carbs: '1' } },
-  { name: 'Банан', values: { calories: '105', protein: '1', fat: '0', carbs: '27' } },
-  { name: 'Курица', values: { calories: '165', protein: '31', fat: '4', carbs: '0' } },
-];
 
 export function AddDishModal({ visible, onClose }: Props) {
-  const { addDish } = useDishes();
+  const { addDish } = useAppStore();
   const [name, setName] = useState('');
   const [values, setValues] = useState<Record<NumberField, string>>({
     calories: '', protein: '', fat: '', carbs: '',

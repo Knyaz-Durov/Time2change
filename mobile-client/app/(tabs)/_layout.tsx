@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { palette } from '@/constants/app-theme';
+import { palette } from '@/shared/theme/palette';
 
 export default function TabLayout() {
   return (

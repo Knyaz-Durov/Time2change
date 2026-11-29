@@ -1,11 +1,11 @@
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { palette } from '@/constants/app-theme';
-import { useDishes } from '@/state/dishes';
+import { palette } from '@/shared/theme/palette';
+import { useAppStore } from '@/state/app-store';
 
 type Props = { visible: boolean; onClose: () => void };
 
 export function DishListModal({ visible, onClose }: Props) {
-  const { dishes, removeDish } = useDishes();
+  const { dishes, removeDish } = useAppStore();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>

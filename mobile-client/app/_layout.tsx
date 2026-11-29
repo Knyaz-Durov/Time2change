@@ -3,8 +3,8 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
-import { palette } from '@/constants/app-theme';
-import { DishesProvider } from '@/state/dishes';
+import { palette } from '@/shared/theme/palette';
+import { AppStoreProvider } from '@/state/app-store';
 
 const appTheme = {
   ...DarkTheme,
@@ -20,13 +20,13 @@ const appTheme = {
 
 export default function RootLayout() {
   return (
-    <DishesProvider>
+    <AppStoreProvider>
       <ThemeProvider value={appTheme}>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
         </Stack>
         <StatusBar style="light" />
       </ThemeProvider>
-    </DishesProvider>
+    </AppStoreProvider>
   );
 }

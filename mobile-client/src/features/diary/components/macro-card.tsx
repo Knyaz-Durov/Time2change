@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { palette } from '@/constants/app-theme';
+import { palette } from '@/shared/theme/palette';
 
 type Props = {
   title: string;
