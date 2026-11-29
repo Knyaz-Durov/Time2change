@@ -1,9 +1,6 @@
-import InteractModal from "../InteractModal/InteractModal"
 import "./InteractButtons.css"
 
-import { useState } from "react"
-
-const InteractButtons = ({ handleClose, handleOpen }) => {
+const InteractButtons = ({ handleOpen }) => {
 	return (
 		<>
 			<div className='interact_buttons'>

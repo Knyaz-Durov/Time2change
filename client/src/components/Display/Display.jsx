@@ -1,14 +1,13 @@
-import { useDispatch, useSelector } from "react-redux"
-import "./display.css"
+import { useSelector } from "react-redux"
+import "./Display.css"
 
 const Display = ({ title }) => {
-	const store = useSelector(state => state.macrosStore)
-	const dispatch = useDispatch()
+	const total = useSelector(state => state.macrosStore[title])
 
 	return (
 		<div className='display'>
 			<h2>
-				{title}: {store[title]} / 100
+				{title}: {total} / 100
 			</h2>
 		</div>
 	)

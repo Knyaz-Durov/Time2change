@@ -1,16 +1,13 @@
-import { useDispatch, useSelector } from "react-redux"
+import { useSelector } from "react-redux"
 import ListItem from "./ListItem"
 
-const ListModal = ({ isOpen, onClose }) => {
+const ListModal = () => {
 	const dishes = useSelector(state => state.listOfDishesStore)
-	const dispatch = useDispatch()
-
-	// console.log(dishes)
 	return (
 		<>
-			{dishes.map((dish, i) => {
-				return <ListItem dish={dish} i={++i} key={i} />
-			})}
+			{dishes.map((dish, index) => (
+				<ListItem dish={dish} number={index + 1} key={index} />
+			))}
 		</>
 	)
 }

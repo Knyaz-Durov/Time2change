@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useDispatch, useSelector } from "react-redux"
+import { useDispatch } from "react-redux"
 import { addValue } from "../../app/features/macros.slice"
 import { addDish } from "../../app/features/listOfDishes.slice"
 

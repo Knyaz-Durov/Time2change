@@ -1,13 +1,11 @@
 import { createSlice } from "@reduxjs/toolkit"
 
-const listOfAddedInitialState = []
-
 const listOfDishesSlice = createSlice({
 	name: "listOfDishesStore",
-	initialState: listOfAddedInitialState,
+	initialState: [],
 	reducers: {
-		addDish: (state, actions) => {
-			state.push(actions.payload)
+		addDish: (state, action) => {
+			state.push(action.payload)
 		},
 	},
 })

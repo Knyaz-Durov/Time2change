@@ -9,9 +9,9 @@ const macrosSlice = createSlice({
 	name: "macrosStore",
 	initialState: macrosInitialState,
 	reducers: {
-		addValue: (state, actions) => {
-			for (let key in actions.payload) {
-				state[key] += +actions.payload[key]
+		addValue: (state, action) => {
+			for (const [key, value] of Object.entries(action.payload)) {
+				state[key] += Number(value)
 			}
 		},
 	},
