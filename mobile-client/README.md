@@ -4,6 +4,8 @@
 
 ## Запуск
 
+Для Expo SDK 58 используйте Node.js 22.13+, 24.3+ или 26+.
+
 ```bash
 npm ci
 npm start

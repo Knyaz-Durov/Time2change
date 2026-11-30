@@ -12,15 +12,15 @@ export default function TabLayout() {
     }}>
       <Tabs.Screen name="index" options={{
         title: 'Главная',
-        tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={color} size={size} />,
+        tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" style={{ color }} size={size} />,
       }} />
       <Tabs.Screen name="calendar" options={{
         title: 'Календарь',
-        tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" color={color} size={size} />,
+        tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" style={{ color }} size={size} />,
       }} />
       <Tabs.Screen name="profile" options={{
         title: 'Профиль',
-        tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={color} size={size} />,
+        tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" style={{ color }} size={size} />,
       }} />
     </Tabs>
   );
