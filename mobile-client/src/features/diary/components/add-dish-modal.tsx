@@ -1,133 +1,71 @@
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView,
-  StyleSheet, Text, TextInput, View,
-} from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { Dish, DishInput } from '@/domain/types';
 import { palette } from '@/shared/theme/palette';
 import { useAppStore } from '@/state/app-store';
+import { DishForm } from './dish-form';
+import { ProductPicker } from './product-picker';
 
-import { fields, quickFoods, type NumberField } from '../food-presets';
+type Props = { date: string; dish?: Dish; onClose: () => void };
 
-type Props = { visible: boolean; onClose: () => void };
-
-export function AddDishModal({ visible, onClose }: Props) {
-  const { addDish } = useAppStore();
-  const [name, setName] = useState('');
-  const [values, setValues] = useState<Record<NumberField, string>>({
-    calories: '', protein: '', fat: '', carbs: '',
-  });
-  const [portions, setPortions] = useState('1');
-
-  const submit = () => {
-    const quantity = Math.max(1, Number(portions) || 1);
-    addDish({
-      name: name.trim() || 'Блюдо',
-      calories: (Number(values.calories) || 0) * quantity,
-      protein: (Number(values.protein) || 0) * quantity,
-      fat: (Number(values.fat) || 0) * quantity,
-      carbs: (Number(values.carbs) || 0) * quantity,
-    });
-    setName('');
-    setValues({ calories: '', protein: '', fat: '', carbs: '' });
-    setPortions('1');
+export function AddDishModal({ date, dish, onClose }: Props) {
+  const { addDish, updateDish } = useAppStore();
+  const [tab, setTab] = useState<'catalog' | 'custom'>('catalog');
+  const submit = (entry: DishInput) => {
+    if (dish) updateDish(dish.id, entry);
+    else addDish(date, entry);
     onClose();
   };
+  const showCatalog = !dish && tab === 'catalog';
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Закрыть окно" />
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.panel}>
-            <Text style={styles.heading}>Добавить значения</Text>
-            <Text style={styles.helper}>Быстро добавить продукт</Text>
-            <View style={styles.quickFoods}>
-              {quickFoods.map((food) => (
-                <Pressable key={food.name} style={styles.quickFood} onPress={() => {
-                  setName(food.name);
-                  setValues(food.values);
-                }}>
-                  <Text style={styles.quickFoodText}>{food.name}</Text>
+        <View style={[styles.panel, showCatalog && styles.catalogPanel]}>
+          <View style={styles.header}>
+            <View style={styles.titleBlock}>
+              <Text style={styles.title}>{dish ? 'Изменить запись' : 'Добавить еду'}</Text>
+              <Text style={styles.date}>{new Date(`${date}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+            </View>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Закрыть" hitSlop={8}>
+              <Text style={styles.close}>✕</Text>
+            </Pressable>
+          </View>
+          {!dish && (
+            <View style={styles.tabs}>
+              {([['catalog', 'Каталог'], ['custom', 'Свой продукт']] as const).map(([id, label]) => (
+                <Pressable
+                  key={id}
+                  style={[styles.tab, tab === id && styles.active]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: tab === id }}
+                  onPress={() => setTab(id)}>
+                  <Text style={styles.tabText}>{label}</Text>
                 </Pressable>
               ))}
             </View>
-            <TextInput
-              style={styles.input}
-              placeholder="Название блюда"
-              placeholderTextColor={palette.muted}
-              value={name}
-              onChangeText={setName}
-              accessibilityLabel="Название блюда"
-            />
-            {fields.map(({ key, label, maxLength }) => (
-              <TextInput
-                key={key}
-                style={styles.input}
-                placeholder={label}
-                placeholderTextColor={palette.muted}
-                keyboardType="number-pad"
-                value={values[key]}
-                onChangeText={(text) => setValues((current) => ({
-                  ...current,
-                  [key]: text.replace(/\D/g, '').slice(0, maxLength),
-                }))}
-                accessibilityLabel={label}
-              />
-            ))}
-            <View style={styles.portionsRow}>
-              <Text style={styles.helper}>Количество порций</Text>
-              <View style={styles.portionControls}>
-                <Pressable style={styles.stepper} onPress={() => setPortions(String(Math.max(1, (Number(portions) || 1) - 1)))}><Text style={styles.stepperText}>−</Text></Pressable>
-                <Text style={styles.portionCount}>{portions}</Text>
-                <Pressable style={styles.stepper} onPress={() => setPortions(String(Math.min(99, (Number(portions) || 1) + 1)))}><Text style={styles.stepperText}>+</Text></Pressable>
-              </View>
-            </View>
-            <View style={styles.actions}>
-              <Pressable style={[styles.button, styles.cancel]} onPress={onClose}>
-                <Text style={styles.cancelText}>Отмена</Text>
-              </Pressable>
-              <Pressable style={[styles.button, styles.add]} onPress={submit}>
-                <Text style={styles.addText}>Добавить</Text>
-              </Pressable>
-            </View>
-          </View>
-        </ScrollView>
+          )}
+          {showCatalog ? <ProductPicker onSubmit={submit} /> : <DishForm initial={dish} onSubmit={submit} />}
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'center', backgroundColor: '#000000aa' },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 18 },
-  panel: { backgroundColor: palette.surface, borderRadius: 22, padding: 20, maxWidth: 430, width: '100%', alignSelf: 'center' },
-  heading: { color: palette.text, fontSize: 22, fontWeight: '700', marginBottom: 18 },
-  helper: { color: palette.muted, fontSize: 13, marginBottom: 8 },
-  quickFoods: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  quickFood: { borderRadius: 20, paddingVertical: 8, paddingHorizontal: 13, backgroundColor: '#263248' },
-  quickFoodText: { color: '#bfdbfe', fontSize: 13, fontWeight: '600' },
-  input: {
-    backgroundColor: palette.surfaceRaised,
-    color: palette.text,
-    borderColor: palette.border,
-    borderWidth: 1,
-    borderRadius: 13,
-    minHeight: 48,
-    paddingHorizontal: 14,
-    marginBottom: 10,
-    fontSize: 16,
-  },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  portionsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  portionControls: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  stepper: { width: 34, height: 34, borderRadius: 17, backgroundColor: palette.surfaceRaised, alignItems: 'center', justifyContent: 'center' },
-  stepperText: { color: palette.text, fontSize: 20 },
-  portionCount: { color: palette.text, fontSize: 16, fontWeight: '700', minWidth: 20, textAlign: 'center' },
-  button: { minHeight: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  cancel: { flex: 1, backgroundColor: palette.surfaceRaised },
-  add: { flex: 1.3, backgroundColor: palette.blue },
-  cancelText: { color: palette.text, fontSize: 15, fontWeight: '700' },
-  addText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  overlay: { flex: 1, justifyContent: 'center', padding: 16, backgroundColor: '#000000aa' },
+  panel: { backgroundColor: palette.surface, borderRadius: 22, padding: 18, width: '100%', maxWidth: 470, maxHeight: '92%', alignSelf: 'center', gap: 12 },
+  catalogPanel: { height: '88%' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  titleBlock: { flex: 1, gap: 3 },
+  title: { color: palette.text, fontSize: 22, fontWeight: '700' },
+  date: { color: palette.muted, fontSize: 13 },
+  close: { color: palette.muted, fontSize: 22, padding: 4 },
+  tabs: { flexDirection: 'row', gap: 8 },
+  tab: { flex: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center', backgroundColor: palette.surfaceRaised },
+  active: { backgroundColor: '#263f66' },
+  tabText: { color: palette.text, fontWeight: '700' },
 });

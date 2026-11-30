@@ -3,12 +3,14 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Screen } from '@/shared/ui/screen';
 import { palette } from '@/shared/theme/palette';
 import { useAppStore } from '@/state/app-store';
+import { calculateGoals, DAY_TYPE_LABELS } from '@/domain/nutrition';
 import { isValidProfile } from '@/domain/profile';
 import type { UserProfile } from '@/domain/types';
 
 export default function ProfileScreen() {
-  const { today, todayDishes, totals, profile, updateProfile, goals, dayTypes, setDayType } = useAppStore();
+  const { today, todayDishes, totals, profile, updateProfile, dayTypes, setDayType } = useAppStore();
   const [draft, setDraft] = useState<UserProfile>(profile);
+  const currentDayType = dayTypes[today] ?? 'rest';
   const change = (key: 'height' | 'weight' | 'age', value: string) => {
     setDraft((current) => ({ ...current, [key]: Number(value.replace(/\D/g, '')) || 0 }));
   };
@@ -54,11 +56,10 @@ export default function ProfileScreen() {
             </View>
           </View>
         ))}
-        <Text style={styles.caption}>Цель рассчитывается ориентировочно по формуле Mifflin–St Jeor с низкой активностью.</Text>
       </View>
       <Text style={styles.sectionTitle}>Цель</Text>
       <View style={styles.card}>
-        {([['lose', 'Сушка', '−400 ккал'], ['maintain', 'Поддержание веса', 'без изменения'], ['gain', 'Набор массы', '+250 ккал']] as const).map(([value, label, hint]) => (
+        {([['lose', 'Сушка', 'до −12%'], ['maintain', 'Поддержание веса', ''], ['gain', 'Набор массы', 'до +8%']] as const).map(([value, label, hint]) => (
           <Pressable key={value} onPress={() => {
             const next = { ...draft, goal: value };
             setDraft(next);
@@ -66,7 +67,7 @@ export default function ProfileScreen() {
           }} style={styles.goalOption}>
             <View style={[styles.radio, draft.goal === value && styles.radioSelected]} />
             <Text style={styles.goalLabel}>{label}</Text>
-            <Text style={styles.goalHint}>{hint}</Text>
+            {!!hint && <Text style={styles.goalHint}>{hint}</Text>}
           </Pressable>
         ))}
       </View>
@@ -75,18 +76,31 @@ export default function ProfileScreen() {
         <Text style={styles.label}>Тип дня</Text>
         <View style={styles.options}>
           {([['training', 'Тренировочный'], ['rest', 'Отдых']] as const).map(([value, label]) => (
-            <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: dayTypes[today] === value }} onPress={() => setDayType(today, value)} style={[styles.option, dayTypes[today] === value && styles.optionSelected]}>
-              <Text style={[styles.optionText, dayTypes[today] === value && styles.optionTextSelected]}>{label}</Text>
+            <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: currentDayType === value }} onPress={() => setDayType(today, value)} style={[styles.option, currentDayType === value && styles.optionSelected]}>
+              <Text style={[styles.optionText, currentDayType === value && styles.optionTextSelected]}>{label}</Text>
             </Pressable>
           ))}
         </View>
         <Text style={styles.caption}>Выбор сохраняется отдельно для каждого дня.</Text>
       </View>
-      <Text style={styles.sectionTitle}>Дневная цель</Text>
-      <View style={styles.card}>
-        <Text style={styles.goals}>Калории  {goals.calories} ккал</Text>
-        <Text style={styles.summary}>Белок {goals.protein} г  ·  Жиры {goals.fat} г  ·  Углеводы {goals.carbs} г</Text>
-      </View>
+      <Text style={styles.sectionTitle}>Цели КБЖУ</Text>
+      {profile.age < 18 ? (
+        <Text style={styles.caption}>Автоматический расчёт целей доступен с 18 лет.</Text>
+      ) : (
+        <>
+          {(['training', 'rest'] as const).map((type) => {
+            const goals = calculateGoals(profile, type);
+            return goals && (
+              <View key={type} style={[styles.card, type === currentDayType && styles.activeGoal]}>
+                <Text style={styles.label}>{DAY_TYPE_LABELS[type]}{type === currentDayType && ' · сегодня'}</Text>
+                <Text style={styles.goals}>{goals.calories} ккал</Text>
+                <Text style={styles.summary}>Белок {goals.protein} г · Жиры {goals.fat} г · Углеводы {goals.carbs} г</Text>
+              </View>
+            );
+          })}
+          <Text style={styles.caption}>Ориентир по формуле Миффлина — Сан Жеора с поправкой на тип дня и выбранную цель.</Text>
+        </>
+      )}
       <Text style={styles.sectionTitle}>Сегодня</Text>
       <View style={styles.card}>
         <Text style={styles.label}>Добавлено блюд: {todayDishes.length}</Text>
@@ -101,6 +115,7 @@ const styles = StyleSheet.create({
   caption: { color: palette.muted, fontSize: 13, lineHeight: 19, marginTop: 5, marginBottom: 14 },
   sectionTitle: { color: palette.text, fontSize: 19, fontWeight: '700', marginTop: 12, marginBottom: 10 },
   card: { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 18, padding: 16, marginBottom: 8 },
+  activeGoal: { borderColor: palette.blue },
   fieldRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: palette.border },
   options: { flexDirection: 'row', gap: 8, marginTop: 10, marginBottom: 6 },
   option: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, backgroundColor: palette.surfaceRaised },

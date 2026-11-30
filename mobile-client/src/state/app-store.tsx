@@ -3,7 +3,6 @@ import { loadAppData, saveAppData } from '@/data/app-storage';
 import { calculateGoals, dishesForDate, sumMacros } from '@/domain/nutrition';
 import { isValidProfile } from '@/domain/profile';
 import type { AppData, Dish, DishInput, Macros, TrainingDay, UserProfile } from '@/domain/types';
-import { dateKey } from '@/shared/lib/date';
 import { useToday } from '@/shared/lib/use-today';
 import { StorageStatus } from '@/shared/ui/storage-status';
 
@@ -11,9 +10,9 @@ type AppStore = AppData & {
   today: string;
   todayDishes: Dish[];
   totals: Macros;
-  goals: Macros;
-  totalsForDate: (date: string) => Macros;
-  addDish: (dish: DishInput) => void;
+  goals: Macros | null;
+  addDish: (date: string, dish: DishInput) => void;
+  updateDish: (id: number, dish: DishInput) => void;
   removeDish: (id: number) => void;
   updateProfile: (profile: UserProfile) => void;
   setDayType: (date: string, type: TrainingDay) => void;
@@ -52,14 +51,17 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
       today,
       todayDishes,
       totals: sumMacros(todayDishes),
-      goals: calculateGoals(data.profile),
-      totalsForDate: (date) => sumMacros(dishesForDate(data.dishes, date)),
+      goals: calculateGoals(data.profile, data.dayTypes[today] ?? 'rest'),
       setDayType: (date, type) => setData((current) => current && ({
         ...current, dayTypes: { ...current.dayTypes, [date]: type },
       })),
-      addDish: (dish) => setData((current) => current && ({
+      addDish: (date, dish) => setData((current) => current && ({
         ...current,
-        dishes: [...current.dishes, { ...dish, id: Date.now() + Math.random(), date: dateKey() }],
+        dishes: [...current.dishes, { ...dish, id: Date.now() + Math.random(), date }],
+      })),
+      updateDish: (id, changes) => setData((current) => current && ({
+        ...current,
+        dishes: current.dishes.map((dish) => dish.id === id ? { ...dish, ...changes } : dish),
       })),
       removeDish: (id) => setData((current) => current && ({
         ...current, dishes: current.dishes.filter((dish) => dish.id !== id),

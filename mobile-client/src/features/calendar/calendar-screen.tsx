@@ -1,4 +1,8 @@
 import { useMemo, useState } from 'react';
+import { dishesForDate, sumMacros } from '@/domain/nutrition';
+import type { Dish } from '@/domain/types';
+import { AddDishModal } from '@/features/diary/components/add-dish-modal';
+import { DishEntries } from '@/features/diary/components/dish-entries';
 import { dateKey } from '@/shared/lib/date';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '@/shared/ui/screen';
@@ -10,9 +14,10 @@ const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
 
 export default function CalendarScreen() {
-  const { dishes, totalsForDate } = useAppStore();
+  const { dishes, today } = useAppStore();
   const [visibleMonth, setVisibleMonth] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState(() => dateKey(new Date()));
+  const [editor, setEditor] = useState<{ date: string; dish?: Dish } | null>(null);
   const days = useMemo(() => {
     const year = visibleMonth.getFullYear();
     const month = visibleMonth.getMonth();
@@ -21,44 +26,58 @@ export default function CalendarScreen() {
     return [...Array(offset).fill(null), ...Array.from({ length: count }, (_, index) => index + 1)];
   }, [visibleMonth]);
   const loggedDates = new Set(dishes.map((dish) => dish.date));
-  const totals = totalsForDate(selectedDate);
+  const entries = dishesForDate(dishes, selectedDate);
+  const totals = sumMacros(entries);
   const changeMonth = (amount: number) => setVisibleMonth((current) => new Date(current.getFullYear(), current.getMonth() + amount, 1));
   const selected = new Date(`${selectedDate}T12:00:00`);
 
   return (
-    <Screen title="Календарь">
-      <View style={styles.monthHeader}>
-        <Pressable onPress={() => changeMonth(-1)} style={styles.arrow}><Text style={styles.arrowText}>‹</Text></Pressable>
-        <Text style={styles.monthTitle}>{monthNames[visibleMonth.getMonth()]} {visibleMonth.getFullYear()}</Text>
-        <Pressable onPress={() => changeMonth(1)} style={styles.arrow}><Text style={styles.arrowText}>›</Text></Pressable>
-      </View>
-      <View style={styles.grid}>
-        {weekdays.map((day) => <Text key={day} style={styles.weekday}>{day}</Text>)}
-        {days.map((day, index) => {
-          if (!day) return <View key={`empty-${index}`} style={styles.dayCell} />;
-          const date = dateKey(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day));
-          const isSelected = selectedDate === date;
-          return (
-            <Pressable key={date} onPress={() => setSelectedDate(date)} style={styles.dayCell}>
-              <View style={[styles.day, isSelected && styles.selectedDay]}>
-                <Text style={[styles.dayText, isSelected && styles.selectedDayText]}>{day}</Text>
-                {loggedDates.has(date) && <View style={[styles.dot, isSelected && styles.selectedDot]} />}
-              </View>
+    <>
+      <Screen title="Календарь">
+        <View style={styles.monthHeader}>
+          <Pressable onPress={() => changeMonth(-1)} style={styles.arrow}><Text style={styles.arrowText}>‹</Text></Pressable>
+          <Text style={styles.monthTitle}>{monthNames[visibleMonth.getMonth()]} {visibleMonth.getFullYear()}</Text>
+          <Pressable onPress={() => changeMonth(1)} style={styles.arrow}><Text style={styles.arrowText}>›</Text></Pressable>
+        </View>
+        <View style={styles.grid}>
+          {weekdays.map((day) => <Text key={day} style={styles.weekday}>{day}</Text>)}
+          {days.map((day, index) => {
+            if (!day) return <View key={`empty-${index}`} style={styles.dayCell} />;
+            const date = dateKey(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day));
+            const isSelected = selectedDate === date;
+            return (
+              <Pressable key={date} onPress={() => setSelectedDate(date)} style={styles.dayCell} accessibilityRole="button" accessibilityState={{ selected: isSelected }}>
+                <View style={[styles.day, isSelected && styles.selectedDay]}>
+                  <Text style={[styles.dayText, isSelected && styles.selectedDayText]}>{day}</Text>
+                  {loggedDates.has(date) && <View style={[styles.dot, isSelected && styles.selectedDot]} />}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={styles.summaryCard}>
+          <Text style={styles.summaryTitle}>{selected.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+          {entries.length ? (
+            <>
+              <Text style={styles.calories}>{totals.calories} ккал</Text>
+              <Text style={styles.macros}>Белок {totals.protein} г · Жиры {totals.fat} г · Углеводы {totals.carbs} г</Text>
+            </>
+          ) : <Text style={styles.empty}>Записей за этот день пока нет</Text>}
+          {selectedDate <= today && (
+            <Pressable style={styles.add} accessibilityRole="button" onPress={() => setEditor({ date: selectedDate })}>
+              <Text style={styles.addText}>Добавить запись</Text>
             </Pressable>
-          );
-        })}
-      </View>
-      <View style={styles.summaryCard}>
-        <Text style={styles.summaryTitle}>{selected.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</Text>
-        {loggedDates.has(selectedDate) ? (
-          <>
-            <Text style={styles.calories}>{totals.calories} ккал</Text>
-            <Text style={styles.macros}>Белок {totals.protein} г · Жиры {totals.fat} г · Углеводы {totals.carbs} г</Text>
-          </>
-        ) : <Text style={styles.empty}>Записей за этот день пока нет</Text>}
-      </View>
-      <Text style={styles.note}>При добавлении блюда оно записывается на текущую дату. История сохраняется на устройстве.</Text>
-    </Screen>
+          )}
+        </View>
+        {entries.length > 0 && (
+          <View style={styles.entries}>
+            <Text style={styles.summaryTitle}>Записи за день</Text>
+            <DishEntries dishes={entries} onEdit={(dish) => setEditor({ date: dish.date, dish })} />
+          </View>
+        )}
+      </Screen>
+      {editor && <AddDishModal date={editor.date} dish={editor.dish} onClose={() => setEditor(null)} />}
+    </>
   );
 }
 
@@ -81,5 +100,7 @@ const styles = StyleSheet.create({
   calories: { color: palette.orange, fontSize: 24, fontWeight: '700', marginBottom: 5 },
   macros: { color: palette.muted, fontSize: 14, lineHeight: 21 },
   empty: { color: palette.muted, fontSize: 14, paddingVertical: 4 },
-  note: { color: palette.muted, fontSize: 12, lineHeight: 18, marginTop: 12 },
+  add: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: palette.blue, marginTop: 12 },
+  addText: { color: '#fff', fontWeight: '700' },
+  entries: { marginTop: 16 },
 });

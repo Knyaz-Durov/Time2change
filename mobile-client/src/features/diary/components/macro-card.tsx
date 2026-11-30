@@ -5,17 +5,18 @@ type Props = {
   title: string;
   value: number;
   color: string;
-  progress: number;
-  goal: number;
+  goal?: number;
 };
 
-export function MacroCard({ title, value, color, progress, goal }: Props) {
+export function MacroCard({ title, value, color, goal }: Props) {
   return (
     <View style={styles.card}>
-      <Text style={[styles.value, { color }]}>{title}: {value} / {goal}</Text>
-      <View style={styles.track}>
-        <View style={[styles.fill, { backgroundColor: color, width: `${goal > 0 ? Math.min(progress / goal * 100, 100) : 0}%` }]} />
-      </View>
+      <Text style={[styles.value, { color }]}>{title}: {value}{goal !== undefined && ` / ${goal}`}</Text>
+      {goal !== undefined && (
+        <View style={styles.track}>
+          <View style={[styles.fill, { backgroundColor: color, width: `${goal > 0 ? Math.min(value / goal * 100, 100) : 0}%` }]} />
+        </View>
+      )}
     </View>
   );
 }

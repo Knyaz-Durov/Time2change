@@ -7,13 +7,13 @@ import { Screen } from '@/shared/ui/screen';
 import { AddDishModal } from '@/features/diary/components/add-dish-modal';
 import { DishListModal } from '@/features/diary/components/dish-list-modal';
 import { MacroCard } from '@/features/diary/components/macro-card';
-import { ProductPickerModal } from '@/features/diary/components/product-picker-modal';
+import { DAY_TYPE_LABELS } from '@/domain/nutrition';
 import { palette } from '@/shared/theme/palette';
 import { useAppStore } from '@/state/app-store';
 
 export default function HomeScreen() {
-  const { totals, goals } = useAppStore();
-  const [activeModal, setActiveModal] = useState<'add' | 'list' | 'products' | null>(null);
+  const { today, dayTypes, totals, goals } = useAppStore();
+  const [activeModal, setActiveModal] = useState<'add' | 'list' | null>(null);
 
   return (
     <>
@@ -24,11 +24,12 @@ export default function HomeScreen() {
           </Pressable>
         </Link>
       }>
-        <Text style={styles.heading}>Сегодня употреблено:</Text>
-        <MacroCard title="Калории" value={totals.calories} goal={goals.calories} color={palette.orange} progress={totals.calories} />
-        <MacroCard title="Белок" value={totals.protein} goal={goals.protein} color="#93c5fd" progress={totals.protein} />
-        <MacroCard title="Жиры" value={totals.fat} goal={goals.fat} color={palette.green} progress={totals.fat} />
-        <MacroCard title="Углеводы" value={totals.carbs} goal={goals.carbs} color={palette.yellow} progress={totals.carbs} />
+        <Text style={styles.heading}>Сегодня употреблено</Text>
+        <Text style={styles.dayType}>{DAY_TYPE_LABELS[dayTypes[today] ?? 'rest']}</Text>
+        <MacroCard title="Калории" value={totals.calories} goal={goals?.calories} color={palette.orange} />
+        <MacroCard title="Белок" value={totals.protein} goal={goals?.protein} color="#93c5fd" />
+        <MacroCard title="Жиры" value={totals.fat} goal={goals?.fat} color={palette.green} />
+        <MacroCard title="Углеводы" value={totals.carbs} goal={goals?.carbs} color={palette.yellow} />
         <View style={styles.actions}>
           <Pressable style={[styles.button, styles.listButton]} onPress={() => setActiveModal('list')}>
             <Text style={styles.listButtonText}>Список добавленных</Text>
@@ -37,14 +38,9 @@ export default function HomeScreen() {
             <Text style={styles.addButtonText}>Добавить</Text>
           </Pressable>
         </View>
-          <Pressable style={styles.productButton} onPress={() => setActiveModal('products')}>
-            <Ionicons name="search" color="#bfdbfe" size={18} />
-            <Text style={styles.productButtonText}>Быстро добавить продукт</Text>
-          </Pressable>
       </Screen>
-      <AddDishModal visible={activeModal === 'add'} onClose={() => setActiveModal(null)} />
+      {activeModal === 'add' && <AddDishModal date={today} onClose={() => setActiveModal(null)} />}
       <DishListModal visible={activeModal === 'list'} onClose={() => setActiveModal(null)} />
-      <ProductPickerModal visible={activeModal === 'products'} onClose={() => setActiveModal(null)} />
     </>
   );
 }
@@ -60,13 +56,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heading: { color: '#f9fafb', fontSize: 28, lineHeight: 34, fontWeight: '700', marginBottom: 18 },
+  heading: { color: '#f9fafb', fontSize: 28, lineHeight: 34, fontWeight: '700' },
+  dayType: { color: palette.muted, fontSize: 14, marginTop: 4, marginBottom: 16 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 6 },
   button: { minHeight: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   listButton: { flex: 1, backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1 },
   addButton: { flex: 1.25, backgroundColor: palette.blue },
   listButtonText: { color: '#d1d5db', fontSize: 14, fontWeight: '700' },
   addButtonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  productButton: { minHeight: 46, borderRadius: 14, backgroundColor: '#263248', marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  productButtonText: { color: '#bfdbfe', fontSize: 14, fontWeight: '700' },
 });
