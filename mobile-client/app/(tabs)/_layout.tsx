@@ -14,13 +14,13 @@ export default function TabLayout() {
         title: 'Главная',
         tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" style={{ color }} size={size} />,
       }} />
-      <Tabs.Screen name="calendar" options={{
-        title: 'Календарь',
-        tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" style={{ color }} size={size} />,
-      }} />
       <Tabs.Screen name="training" options={{
         title: 'Тренировки',
         tabBarIcon: ({ color, size }) => <Ionicons name="barbell-outline" style={{ color }} size={size} />,
+      }} />
+      <Tabs.Screen name="calendar" options={{
+        title: 'Календарь',
+        tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" style={{ color }} size={size} />,
       }} />
       <Tabs.Screen name="profile" options={{
         title: 'Профиль',
