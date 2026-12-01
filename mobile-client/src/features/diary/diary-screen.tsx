@@ -7,12 +7,14 @@ import { Screen } from '@/shared/ui/screen';
 import { AddDishModal } from '@/features/diary/components/add-dish-modal';
 import { DishListModal } from '@/features/diary/components/dish-list-modal';
 import { MacroCard } from '@/features/diary/components/macro-card';
+import { TodayWorkout } from '@/features/training/today-workout';
 import { DAY_TYPE_LABELS } from '@/domain/nutrition';
 import { palette } from '@/shared/theme/palette';
 import { useAppStore } from '@/state/app-store';
 
 export default function HomeScreen() {
-  const { today, dayTypes, totals, goals } = useAppStore();
+  const { today, dayTypes, todayTraining, totals, goals } = useAppStore();
+  const { dayType, workout } = todayTraining;
   const [activeModal, setActiveModal] = useState<'add' | 'list' | null>(null);
 
   return (
@@ -25,7 +27,9 @@ export default function HomeScreen() {
         </Link>
       }>
         <Text style={styles.heading}>Сегодня употреблено</Text>
-        <Text style={styles.dayType}>{DAY_TYPE_LABELS[dayTypes[today] ?? 'rest']}</Text>
+        <Text style={styles.dayType}>
+          {DAY_TYPE_LABELS[dayType]}{workout?.title ? ` · ${workout.title}` : ''}{dayTypes[today] && ' · вручную'}
+        </Text>
         <MacroCard title="Калории" value={totals.calories} goal={goals?.calories} color={palette.orange} />
         <MacroCard title="Белок" value={totals.protein} goal={goals?.protein} color="#93c5fd" />
         <MacroCard title="Жиры" value={totals.fat} goal={goals?.fat} color={palette.green} />
@@ -38,6 +42,7 @@ export default function HomeScreen() {
             <Text style={styles.addButtonText}>Добавить</Text>
           </Pressable>
         </View>
+        <TodayWorkout />
       </Screen>
       {activeModal === 'add' && <AddDishModal date={today} onClose={() => setActiveModal(null)} />}
       <DishListModal visible={activeModal === 'list'} onClose={() => setActiveModal(null)} />

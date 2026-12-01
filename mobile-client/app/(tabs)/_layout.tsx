@@ -18,6 +18,10 @@ export default function TabLayout() {
         title: 'Календарь',
         tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" style={{ color }} size={size} />,
       }} />
+      <Tabs.Screen name="training" options={{
+        title: 'Тренировки',
+        tabBarIcon: ({ color, size }) => <Ionicons name="barbell-outline" style={{ color }} size={size} />,
+      }} />
       <Tabs.Screen name="profile" options={{
         title: 'Профиль',
         tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" style={{ color }} size={size} />,

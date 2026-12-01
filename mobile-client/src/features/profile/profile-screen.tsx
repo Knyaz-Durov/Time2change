@@ -8,9 +8,8 @@ import { isValidProfile } from '@/domain/profile';
 import type { UserProfile } from '@/domain/types';
 
 export default function ProfileScreen() {
-  const { today, todayDishes, totals, profile, updateProfile, dayTypes, setDayType } = useAppStore();
+  const { profile, updateProfile, todayTraining, todayDishes, totals } = useAppStore();
   const [draft, setDraft] = useState<UserProfile>(profile);
-  const currentDayType = dayTypes[today] ?? 'rest';
   const change = (key: 'height' | 'weight' | 'age', value: string) => {
     setDraft((current) => ({ ...current, [key]: Number(value.replace(/\D/g, '')) || 0 }));
   };
@@ -71,18 +70,6 @@ export default function ProfileScreen() {
           </Pressable>
         ))}
       </View>
-      <Text style={styles.sectionTitle}>Сегодня, {new Date(`${today}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</Text>
-      <View style={styles.card}>
-        <Text style={styles.label}>Тип дня</Text>
-        <View style={styles.options}>
-          {([['training', 'Тренировочный'], ['rest', 'Отдых']] as const).map(([value, label]) => (
-            <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: currentDayType === value }} onPress={() => setDayType(today, value)} style={[styles.option, currentDayType === value && styles.optionSelected]}>
-              <Text style={[styles.optionText, currentDayType === value && styles.optionTextSelected]}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text style={styles.caption}>Выбор сохраняется отдельно для каждого дня.</Text>
-      </View>
       <Text style={styles.sectionTitle}>Цели КБЖУ</Text>
       {profile.age < 18 ? (
         <Text style={styles.caption}>Автоматический расчёт целей доступен с 18 лет.</Text>
@@ -91,8 +78,8 @@ export default function ProfileScreen() {
           {(['training', 'rest'] as const).map((type) => {
             const goals = calculateGoals(profile, type);
             return goals && (
-              <View key={type} style={[styles.card, type === currentDayType && styles.activeGoal]}>
-                <Text style={styles.label}>{DAY_TYPE_LABELS[type]}{type === currentDayType && ' · сегодня'}</Text>
+              <View key={type} style={[styles.card, type === todayTraining.dayType && styles.activeGoal]}>
+                <Text style={styles.label}>{DAY_TYPE_LABELS[type]}{type === todayTraining.dayType && ' · сегодня'}</Text>
                 <Text style={styles.goals}>{goals.calories} ккал</Text>
                 <Text style={styles.summary}>Белок {goals.protein} г · Жиры {goals.fat} г · Углеводы {goals.carbs} г</Text>
               </View>
@@ -117,7 +104,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 18, padding: 16, marginBottom: 8 },
   activeGoal: { borderColor: palette.blue },
   fieldRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: palette.border },
-  options: { flexDirection: 'row', gap: 8, marginTop: 10, marginBottom: 6 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, marginBottom: 6 },
   option: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, backgroundColor: palette.surfaceRaised },
   optionSelected: { backgroundColor: '#263f66' },
   optionText: { color: palette.muted, fontSize: 14 },

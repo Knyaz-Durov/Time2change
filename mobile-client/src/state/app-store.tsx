@@ -1,8 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import { loadAppData, saveAppData } from '@/data/app-storage';
+import { isExerciseInput } from '@/domain/exercises';
 import { calculateGoals, dishesForDate, sumMacros } from '@/domain/nutrition';
 import { isValidProfile } from '@/domain/profile';
-import type { AppData, Dish, DishInput, Macros, TrainingDay, UserProfile } from '@/domain/types';
+import { isWorkoutProgram, trainingForDate } from '@/domain/training-plan';
+import { isWorkoutLog, upsertWorkoutLog } from '@/domain/workout-log';
+import type { AppData, Dish, DishInput, ExerciseInput, Macros, PlannedWorkout, TrainingDay, UserProfile, Weekday, WorkoutLog } from '@/domain/types';
 import { useToday } from '@/shared/lib/use-today';
 import { StorageStatus } from '@/shared/ui/storage-status';
 
@@ -11,11 +14,16 @@ type AppStore = AppData & {
   todayDishes: Dish[];
   totals: Macros;
   goals: Macros | null;
+  todayTraining: ReturnType<typeof trainingForDate>;
   addDish: (date: string, dish: DishInput) => void;
   updateDish: (id: number, dish: DishInput) => void;
   removeDish: (id: number) => void;
+  addExercise: (date: string, exercise: ExerciseInput) => void;
   updateProfile: (profile: UserProfile) => void;
-  setDayType: (date: string, type: TrainingDay) => void;
+  setDayType: (date: string, type: TrainingDay | null) => void;
+  toggleTrainingWeekday: (day: Weekday) => void;
+  setWorkoutProgram: (day: Weekday, program: PlannedWorkout) => void;
+  saveWorkoutLog: (log: WorkoutLog) => void;
 };
 const AppContext = createContext<AppStore | null>(null);
 
@@ -46,15 +54,35 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
   const value = useMemo<AppStore | null>(() => {
     if (!data) return null;
     const todayDishes = dishesForDate(data.dishes, today);
+    const todayTraining = trainingForDate(today, data.trainingWeekdays, data.workoutPrograms, data.dayTypes[today]);
     return {
       ...data,
       today,
       todayDishes,
+      todayTraining,
       totals: sumMacros(todayDishes),
-      goals: calculateGoals(data.profile, data.dayTypes[today] ?? 'rest'),
-      setDayType: (date, type) => setData((current) => current && ({
-        ...current, dayTypes: { ...current.dayTypes, [date]: type },
+      goals: calculateGoals(data.profile, todayTraining.dayType),
+      setDayType: (date, type) => setData((current) => {
+        if (!current) return current;
+        const dayTypes = { ...current.dayTypes };
+        if (type === null) delete dayTypes[date];
+        else dayTypes[date] = type;
+        return { ...current, dayTypes };
+      }),
+      toggleTrainingWeekday: (day) => setData((current) => current && ({
+        ...current,
+        trainingWeekdays: current.trainingWeekdays.includes(day)
+          ? current.trainingWeekdays.filter((weekday) => weekday !== day)
+          : [...current.trainingWeekdays, day],
       })),
+      setWorkoutProgram: (day, program) => {
+        if (!isWorkoutProgram(program)) return;
+        setData((current) => current && ({ ...current, workoutPrograms: { ...current.workoutPrograms, [day]: program } }));
+      },
+      saveWorkoutLog: (log) => {
+        if (!isWorkoutLog(log)) return;
+        setData((current) => current && ({ ...current, workoutLogs: upsertWorkoutLog(current.workoutLogs, log) }));
+      },
       addDish: (date, dish) => setData((current) => current && ({
         ...current,
         dishes: [...current.dishes, { ...dish, id: Date.now() + Math.random(), date }],
@@ -66,6 +94,14 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
       removeDish: (id) => setData((current) => current && ({
         ...current, dishes: current.dishes.filter((dish) => dish.id !== id),
       })),
+      addExercise: (date, exercise) => {
+        if (!isExerciseInput(exercise)) return;
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        setData((current) => current && ({
+          ...current,
+          exercises: [...current.exercises, { ...exercise, id, date }],
+        }));
+      },
       updateProfile: (profile) => {
         if (isValidProfile(profile)) setData((current) => current && ({ ...current, profile }));
       },
