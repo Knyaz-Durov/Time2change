@@ -5,18 +5,19 @@ import { palette } from '@/shared/theme/palette';
 import { useAppStore } from '@/state/app-store';
 import { DishForm } from './dish-form';
 import { ProductPicker } from './product-picker';
+import { RecipeBuilder } from './recipe-builder';
 
 type Props = { date: string; dish?: Dish; onClose: () => void };
 
 export function AddDishModal({ date, dish, onClose }: Props) {
   const { addDish, updateDish } = useAppStore();
-  const [tab, setTab] = useState<'catalog' | 'custom'>('catalog');
+  const [tab, setTab] = useState<'catalog' | 'recipe' | 'custom'>('catalog');
   const submit = (entry: DishInput) => {
     if (dish) updateDish(dish.id, entry);
     else addDish(date, entry);
     onClose();
   };
-  const showCatalog = !dish && tab === 'catalog';
+  const showCatalog = !dish && (tab === 'catalog' || tab === 'recipe');
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
@@ -36,7 +37,7 @@ export function AddDishModal({ date, dish, onClose }: Props) {
           </View>
           {!dish && (
             <View style={styles.tabs}>
-              {([['catalog', 'Каталог'], ['custom', 'Свой продукт']] as const).map(([id, label]) => (
+              {([['catalog', 'Каталог'], ['recipe', 'Рецепт'], ['custom', 'Своё']] as const).map(([id, label]) => (
                 <Pressable
                   key={id}
                   style={[styles.tab, tab === id && styles.active]}
@@ -48,7 +49,11 @@ export function AddDishModal({ date, dish, onClose }: Props) {
               ))}
             </View>
           )}
-          {showCatalog ? <ProductPicker onSubmit={submit} /> : <DishForm initial={dish} onSubmit={submit} />}
+          {tab === 'catalog' && !dish
+            ? <ProductPicker onSubmit={submit} />
+            : tab === 'recipe' && !dish
+              ? <RecipeBuilder onSubmit={submit} />
+              : <DishForm initial={dish} onSubmit={submit} />}
         </View>
       </KeyboardAvoidingView>
     </Modal>
