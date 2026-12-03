@@ -5,7 +5,7 @@ import { calculateGoals, dishesForDate, sumMacros } from '@/domain/nutrition';
 import { isValidProfile } from '@/domain/profile';
 import { isWorkoutProgram, trainingForDate } from '@/domain/training-plan';
 import { isWorkoutLog, upsertWorkoutLog } from '@/domain/workout-log';
-import type { AppData, Dish, DishInput, ExerciseInput, Macros, PlannedWorkout, TrainingDay, UserProfile, Weekday, WorkoutLog } from '@/domain/types';
+import type { AppData, CustomProduct, Dish, DishInput, ExerciseInput, Macros, PlannedWorkout, SavedRecipe, TrainingDay, UserProfile, Weekday, WorkoutLog } from '@/domain/types';
 import { useToday } from '@/shared/lib/use-today';
 import { StorageStatus } from '@/shared/ui/storage-status';
 
@@ -18,6 +18,12 @@ type AppStore = AppData & {
   addDish: (date: string, dish: DishInput) => void;
   updateDish: (id: number, dish: DishInput) => void;
   removeDish: (id: number) => void;
+  addCustomProduct: (product: Omit<CustomProduct, 'id'>) => void;
+  updateCustomProduct: (id: string, product: Omit<CustomProduct, 'id'>) => void;
+  removeCustomProduct: (id: string) => void;
+  addRecipe: (recipe: Omit<SavedRecipe, 'id'>) => string;
+  updateRecipe: (id: string, recipe: Omit<SavedRecipe, 'id'>) => void;
+  removeRecipe: (id: string) => void;
   addExercise: (date: string, exercise: ExerciseInput) => void;
   updateProfile: (profile: UserProfile) => void;
   setDayType: (date: string, type: TrainingDay | null) => void;
@@ -93,6 +99,29 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
       })),
       removeDish: (id) => setData((current) => current && ({
         ...current, dishes: current.dishes.filter((dish) => dish.id !== id),
+      })),
+      addCustomProduct: (product) => setData((current) => current && ({
+        ...current,
+        customProducts: [...current.customProducts, { ...product, id: `custom-${Date.now()}-${Math.random().toString(36).slice(2)}` }],
+      })),
+      updateCustomProduct: (id, product) => setData((current) => current && ({
+        ...current,
+        customProducts: current.customProducts.map((item) => item.id === id ? { ...product, id } : item),
+      })),
+      removeCustomProduct: (id) => setData((current) => current && ({
+        ...current, customProducts: current.customProducts.filter((item) => item.id !== id),
+      })),
+      addRecipe: (recipe) => {
+        const id = `recipe-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        setData((current) => current && ({ ...current, recipes: [...current.recipes, { ...recipe, id }] }));
+        return id;
+      },
+      updateRecipe: (id, recipe) => setData((current) => current && ({
+        ...current,
+        recipes: current.recipes.map((item) => item.id === id ? { ...recipe, id } : item),
+      })),
+      removeRecipe: (id) => setData((current) => current && ({
+        ...current, recipes: current.recipes.filter((item) => item.id !== id),
       })),
       addExercise: (date, exercise) => {
         if (!isExerciseInput(exercise)) return;

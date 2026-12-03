@@ -1,6 +1,22 @@
 export type Macros = { calories: number; protein: number; fat: number; carbs: number };
 export type DishInput = Macros & { name: string };
 export type Dish = DishInput & { id: number; date: string };
+export type CustomProduct = { id: string; name: string; category: 'Мои продукты'; per100g: Macros };
+export type MeasureUnit = 'g' | 'ml';
+export type RecipeIngredient = {
+  productId: string;
+  productName: string;
+  per100g: Macros;
+  quantity: number;
+  unit: MeasureUnit;
+  grams: number;
+};
+export type SavedRecipe = {
+  id: string;
+  name: string;
+  ingredients: RecipeIngredient[];
+  cookedWeight: number | null;
+};
 export type UserProfile = {
   height: number;
   weight: number;
@@ -23,6 +39,8 @@ export type WorkoutLog = WorkoutLogKey & (
 );
 export type AppData = {
   dishes: Dish[];
+  customProducts: CustomProduct[];
+  recipes: SavedRecipe[];
   profile: UserProfile;
   dayTypes: Record<string, TrainingDay>;
   trainingWeekdays: Weekday[];

@@ -6,6 +6,7 @@ import { useAppStore } from '@/state/app-store';
 import { calculateGoals, DAY_TYPE_LABELS } from '@/domain/nutrition';
 import { isValidProfile } from '@/domain/profile';
 import type { UserProfile } from '@/domain/types';
+import { LocalAccountCard } from './local-account-card';
 
 export default function ProfileScreen() {
   const { profile, updateProfile, todayTraining, todayDishes, totals } = useAppStore();
@@ -21,8 +22,8 @@ export default function ProfileScreen() {
 
   return (
     <Screen title="Профиль">
+      <LocalAccountCard />
       <Text style={styles.heading}>Ваши данные</Text>
-      <Text style={styles.caption}>Нужны для примерного расчёта дневной нормы</Text>
       <View style={styles.card}>
         <Text style={styles.label}>Пол</Text>
         <View style={styles.options}>
@@ -85,7 +86,6 @@ export default function ProfileScreen() {
               </View>
             );
           })}
-          <Text style={styles.caption}>Ориентир по формуле Миффлина — Сан Жеора с поправкой на тип дня и выбранную цель.</Text>
         </>
       )}
       <Text style={styles.sectionTitle}>Сегодня</Text>

@@ -3,7 +3,7 @@ import { scaleMacros } from '@/domain/nutrition';
 
 export const productCategories = [
   'Повседневное', 'Творог', 'Молочное', 'Яйца', 'Крупы', 'Рис', 'Бобовые',
-  'Хлеб', 'Выпечка', 'Курица', 'Мясо', 'Рыба', 'Овощи', 'Фрукты', 'Орехи', 'Спортпит', 'Масла и другое',
+  'Хлеб', 'Выпечка', 'Курица', 'Мясо', 'Рыба', 'Овощи', 'Фрукты', 'Орехи', 'Спортпит', 'Масла и другое', 'Мои продукты',
 ] as const;
 export type ProductCategory = typeof productCategories[number];
 export type Product = { id: string; name: string; category: ProductCategory; per100g: Macros };

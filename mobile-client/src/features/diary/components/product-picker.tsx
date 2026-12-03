@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import type { DishInput, Macros } from '@/domain/types';
+import type { DishInput, Macros, MeasureUnit } from '@/domain/types';
 import { palette } from '@/shared/theme/palette';
-import { portionMacros, productCategories, products, type Product, type ProductCategory } from '../products';
+import { scaleMacros } from '@/domain/nutrition';
+import { useAppStore } from '@/state/app-store';
+import { productCategories, products, type Product, type ProductCategory } from '../products';
+import { measureToGrams, supportsVolumeMeasure } from '../volume';
 
 type Props = { onSubmit: (dish: DishInput) => void };
 
@@ -15,21 +18,28 @@ function formatMacros(macros: Macros): string {
 }
 
 export function ProductPicker({ onSubmit }: Props) {
+  const { customProducts } = useAppStore();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<ProductCategory | null>(null);
   const [selected, setSelected] = useState<Product | null>(null);
   const [grams, setGrams] = useState('100');
+  const [unit, setUnit] = useState<MeasureUnit>('g');
+  const catalog = useMemo<Product[]>(() => [...products, ...customProducts], [customProducts]);
   const filtered = useMemo(() => {
     const words = normalize(search).split(/\s+/).filter(Boolean);
-    return products.filter((item) => {
+    return catalog.filter((item) => {
       const name = normalize(`${item.name} ${item.category}`);
       return (!category || category === item.category) && words.every((word) => name.includes(word));
     });
-  }, [category, search]);
+  }, [catalog, category, search]);
 
   if (selected) {
-    const weight = Number(grams);
-    const portion = portionMacros(selected.per100g, weight);
+    const quantity = Number(grams.replace(',', '.'));
+    const weight = measureToGrams(selected.id, quantity, unit);
+    const validAmount = Number.isFinite(quantity) && quantity >= 1 && quantity <= 3000;
+    const portion = validAmount && weight !== null && weight > 0 && weight <= 5000
+      ? scaleMacros(selected.per100g, weight / 100)
+      : null;
     return (
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.details}>
         <Pressable onPress={() => setSelected(null)} accessibilityRole="button">
@@ -37,24 +47,34 @@ export function ProductPicker({ onSubmit }: Props) {
         </Pressable>
         <Text style={styles.name}>{selected.name}</Text>
         <Text style={styles.meta}>На 100 г · {formatMacros(selected.per100g)}</Text>
-        <Text style={styles.meta}>Вес съедобной части, г</Text>
+        {supportsVolumeMeasure(selected.id) && (
+          <View style={styles.units}>
+            {([['g', 'Граммы'], ['ml', 'Миллилитры']] as const).map(([value, label]) => (
+              <Pressable key={value} onPress={() => setUnit(value)} style={[styles.unit, unit === value && styles.unitActive]} accessibilityRole="button" accessibilityState={{ selected: unit === value }}>
+                <Text style={styles.unitText}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        <Text style={styles.meta}>{unit === 'ml' ? 'Объём сухого продукта, мл' : 'Вес съедобной части, г'}</Text>
         <TextInput
           style={styles.input}
           value={grams}
           onChangeText={(value) => {
-            if (/^\d*$/.test(value)) setGrams(value);
+            if ((unit === 'ml' ? /^\d*(?:[.,]\d{0,2})?$/ : /^\d*$/).test(value)) setGrams(value);
           }}
           maxLength={4}
           keyboardType="number-pad"
-          accessibilityLabel="Вес порции в граммах"
+          accessibilityLabel={unit === 'ml' ? 'Объём продукта в миллилитрах' : 'Вес порции в граммах'}
         />
-        <Text style={styles.portion}>{portion ? formatMacros(portion) : 'Укажи вес от 1 до 3000 г'}</Text>
+        <Text style={styles.portion}>{portion ? formatMacros(portion) : `Укажи ${unit === 'ml' ? 'объём' : 'вес'} от 1 до 3000 ${unit === 'ml' ? 'мл' : 'г'}`}</Text>
+        {unit === 'ml' && weight !== null && <Text style={styles.meta}>Ориентировочная масса: {Math.round(weight * 10) / 10} г</Text>}
         <Pressable
           style={[styles.primary, !portion && styles.disabled]}
           accessibilityRole="button"
           disabled={!portion}
           onPress={() => {
-            if (portion) onSubmit({ name: `${selected.name} · ${weight} г`, ...portion });
+            if (portion) onSubmit({ name: `${selected.name} · ${quantity} ${unit === 'ml' ? 'мл' : 'г'}`, ...portion });
           }}>
           <Text style={styles.primaryText}>Добавить в дневник</Text>
         </Pressable>
@@ -98,6 +118,7 @@ export function ProductPicker({ onSubmit }: Props) {
           <Pressable style={styles.item} accessibilityRole="button" onPress={() => {
             Keyboard.dismiss();
             setGrams('100');
+            setUnit('g');
             setSelected(item);
           }}>
             <View style={styles.itemInfo}>
@@ -126,6 +147,10 @@ const styles = StyleSheet.create({
   meta: { color: palette.muted, fontSize: 12, lineHeight: 17 },
   chevron: { color: palette.muted, fontSize: 23 },
   details: { gap: 10, paddingBottom: 4 },
+  units: { flexDirection: 'row', gap: 6 },
+  unit: { borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: palette.surfaceRaised },
+  unitActive: { backgroundColor: '#263f66' },
+  unitText: { color: palette.text, fontSize: 13 },
   back: { color: '#bfdbfe', fontSize: 15, paddingVertical: 4 },
   portion: { color: palette.text, fontSize: 15, paddingVertical: 4 },
   primary: { minHeight: 48, borderRadius: 14, backgroundColor: palette.blue, alignItems: 'center', justifyContent: 'center' },

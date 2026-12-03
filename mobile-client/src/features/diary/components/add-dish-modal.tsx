@@ -6,18 +6,19 @@ import { useAppStore } from '@/state/app-store';
 import { DishForm } from './dish-form';
 import { ProductPicker } from './product-picker';
 import { RecipeBuilder } from './recipe-builder';
+import { CustomProductsManager } from './custom-products-manager';
 
 type Props = { date: string; dish?: Dish; onClose: () => void };
 
 export function AddDishModal({ date, dish, onClose }: Props) {
   const { addDish, updateDish } = useAppStore();
-  const [tab, setTab] = useState<'catalog' | 'recipe' | 'custom'>('catalog');
+  const [tab, setTab] = useState<'catalog' | 'recipe' | 'products' | 'custom'>('catalog');
   const submit = (entry: DishInput) => {
     if (dish) updateDish(dish.id, entry);
     else addDish(date, entry);
     onClose();
   };
-  const showCatalog = !dish && (tab === 'catalog' || tab === 'recipe');
+  const showCatalog = !dish && tab !== 'custom';
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
@@ -37,7 +38,7 @@ export function AddDishModal({ date, dish, onClose }: Props) {
           </View>
           {!dish && (
             <View style={styles.tabs}>
-              {([['catalog', 'Каталог'], ['recipe', 'Рецепт'], ['custom', 'Своё']] as const).map(([id, label]) => (
+              {([['catalog', 'Каталог'], ['recipe', 'Рецепт'], ['products', 'Мои продукты'], ['custom', 'Вручную']] as const).map(([id, label]) => (
                 <Pressable
                   key={id}
                   style={[styles.tab, tab === id && styles.active]}
@@ -53,6 +54,8 @@ export function AddDishModal({ date, dish, onClose }: Props) {
             ? <ProductPicker onSubmit={submit} />
             : tab === 'recipe' && !dish
               ? <RecipeBuilder onSubmit={submit} />
+              : tab === 'products' && !dish
+                ? <CustomProductsManager onClose={() => setTab('catalog')} />
               : <DishForm initial={dish} onSubmit={submit} />}
         </View>
       </KeyboardAvoidingView>
@@ -69,8 +72,8 @@ const styles = StyleSheet.create({
   title: { color: palette.text, fontSize: 22, fontWeight: '700' },
   date: { color: palette.muted, fontSize: 13 },
   close: { color: palette.muted, fontSize: 22, padding: 4 },
-  tabs: { flexDirection: 'row', gap: 8 },
-  tab: { flex: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center', backgroundColor: palette.surfaceRaised },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tab: { flexBasis: '48%', flexGrow: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center', backgroundColor: palette.surfaceRaised },
   active: { backgroundColor: '#263f66' },
   tabText: { color: palette.text, fontWeight: '700' },
 });
