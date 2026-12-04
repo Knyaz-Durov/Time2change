@@ -7,6 +7,7 @@ import type { AppData, CustomProduct, Dish, ExerciseEntry, RecipeIngredient, Sav
 
 // Older snapshots omit fields introduced after the diary.
 const STORAGE_KEY = 'time2change:v1';
+const LEGACY_NICKNAME_KEY = 'time2change:profile-nickname:v1';
 
 function isDish(value: unknown): value is Dish {
   if (!value || typeof value !== 'object') return false;
@@ -64,7 +65,7 @@ function isExerciseEntry(value: unknown): value is ExerciseEntry {
 
 export function decodeAppData(raw: string): AppData {
   const value: unknown = JSON.parse(raw);
-  if (!value || typeof value !== 'object') throw new Error('Invalid saved data');
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid saved data');
   const saved = value as Record<string, unknown>;
   const profile = restoreProfile(saved.profile);
   const dishes = saved.dishes ?? [];
@@ -105,22 +106,55 @@ export function decodeAppData(raw: string): AppData {
     throw new Error('Invalid saved data');
   }
   const workoutLogs = [...new Map(savedWorkoutLogs.map((log) => [workoutLogId(log), log])).values()];
-  return { profile, dishes, customProducts, recipes, dayTypes: dayTypes as Record<string, TrainingDay>, exercises, trainingWeekdays, workoutPrograms, workoutLogs };
+  const nickname = typeof saved.nickname === 'string' ? saved.nickname.trim().slice(0, 32) || null : null;
+  return { nickname, profile, dishes, customProducts, recipes, dayTypes: dayTypes as Record<string, TrainingDay>, exercises, trainingWeekdays, workoutPrograms, workoutLogs };
+}
+
+export function emptyAppData(): AppData {
+  return {
+    nickname: null, dishes: [], customProducts: [], recipes: [], profile: { ...DEFAULT_PROFILE }, dayTypes: {}, exercises: [], trainingWeekdays: [...DEFAULT_TRAINING_WEEKDAYS],
+    workoutPrograms: { ...DEFAULT_WORKOUT_PROGRAMS }, workoutLogs: [],
+  };
 }
 
 export async function loadAppData(): Promise<AppData> {
   const raw = await AsyncStorage.getItem(STORAGE_KEY);
-  return raw === null ? {
-    dishes: [], customProducts: [], recipes: [], profile: { ...DEFAULT_PROFILE }, dayTypes: {}, exercises: [], trainingWeekdays: [...DEFAULT_TRAINING_WEEKDAYS],
-    workoutPrograms: { ...DEFAULT_WORKOUT_PROGRAMS }, workoutLogs: [],
-  } : decodeAppData(raw);
+  const data = raw === null ? emptyAppData() : decodeAppData(raw);
+  if (data.nickname === null) {
+    data.nickname = (await AsyncStorage.getItem(LEGACY_NICKNAME_KEY))?.trim().slice(0, 32) || null;
+  }
+  return data;
 }
 
 // Serial writes prevent an older snapshot from finishing after a newer one.
 let writeQueue = Promise.resolve();
-export function saveAppData(data: AppData): Promise<void> {
-  const payload = JSON.stringify(data);
-  const write = writeQueue.then(() => AsyncStorage.setItem(STORAGE_KEY, payload));
+function saveSnapshot(key: string, value: unknown): Promise<void> {
+  const payload = JSON.stringify(value);
+  const write = writeQueue.then(() => AsyncStorage.setItem(key, payload));
   writeQueue = write.catch(() => undefined);
   return write;
+}
+
+export function saveAppData(data: AppData): Promise<void> {
+  return saveSnapshot(STORAGE_KEY, data);
+}
+
+export type AccountSnapshot = { revision: number; dirty: boolean; data: AppData };
+
+function accountKey(origin: string, accountId: string): string {
+  return `time2change:account:v1:${encodeURIComponent(origin)}:${encodeURIComponent(accountId)}`;
+}
+
+export async function loadAccountSnapshot(origin: string, accountId: string): Promise<AccountSnapshot | null> {
+  const raw = await AsyncStorage.getItem(accountKey(origin, accountId));
+  if (raw === null) return null;
+  const snapshot = JSON.parse(raw);
+  if (!snapshot || !Number.isSafeInteger(snapshot.revision) || snapshot.revision < 0 || typeof snapshot.dirty !== 'boolean') {
+    throw new Error('Invalid saved account snapshot');
+  }
+  return { revision: snapshot.revision, dirty: snapshot.dirty, data: decodeAppData(JSON.stringify(snapshot.data)) };
+}
+
+export function saveAccountSnapshot(origin: string, accountId: string, snapshot: AccountSnapshot): Promise<void> {
+  return saveSnapshot(accountKey(origin, accountId), snapshot);
 }

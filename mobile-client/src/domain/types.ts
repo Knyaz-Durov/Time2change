@@ -38,6 +38,7 @@ export type WorkoutLog = WorkoutLogKey & (
   { status: 'draft'; sets: WorkoutSetDraft[] } | { status: 'completed'; sets: WorkoutSet[] }
 );
 export type AppData = {
+  nickname: string | null;
   dishes: Dish[];
   customProducts: CustomProduct[];
   recipes: SavedRecipe[];
