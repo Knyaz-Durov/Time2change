@@ -5,7 +5,7 @@ import { palette } from '@/shared/theme/palette';
 import { scaleMacros } from '@/domain/nutrition';
 import { useAppStore } from '@/state/app-store';
 import { productCategories, products, type Product, type ProductCategory } from '../products';
-import { measureToGrams, supportsVolumeMeasure } from '../volume';
+import { measureLabel, measureToGrams, supportsVolumeMeasure } from '../volume';
 
 type Props = { onSubmit: (dish: DishInput) => void };
 
@@ -36,7 +36,8 @@ export function ProductPicker({ onSubmit }: Props) {
   if (selected) {
     const quantity = Number(grams.replace(',', '.'));
     const weight = measureToGrams(selected.id, quantity, unit);
-    const validAmount = Number.isFinite(quantity) && quantity >= 1 && quantity <= 3000;
+    const minimumAmount = unit === 'tbsp' || unit === 'tsp' ? 0.01 : 1;
+    const validAmount = Number.isFinite(quantity) && quantity >= minimumAmount && quantity <= 3000;
     const portion = validAmount && weight !== null && weight > 0 && weight <= 5000
       ? scaleMacros(selected.per100g, weight / 100)
       : null;
@@ -49,32 +50,32 @@ export function ProductPicker({ onSubmit }: Props) {
         <Text style={styles.meta}>На 100 г · {formatMacros(selected.per100g)}</Text>
         {supportsVolumeMeasure(selected.id) && (
           <View style={styles.units}>
-            {([['g', 'Граммы'], ['ml', 'Миллилитры']] as const).map(([value, label]) => (
+            {([['g', 'Граммы'], ['ml', 'Миллилитры'], ['tbsp', 'Столовые ложки'], ['tsp', 'Чайные ложки']] as const).map(([value, label]) => (
               <Pressable key={value} onPress={() => setUnit(value)} style={[styles.unit, unit === value && styles.unitActive]} accessibilityRole="button" accessibilityState={{ selected: unit === value }}>
                 <Text style={styles.unitText}>{label}</Text>
               </Pressable>
             ))}
           </View>
         )}
-        <Text style={styles.meta}>{unit === 'ml' ? 'Объём сухого продукта, мл' : 'Вес съедобной части, г'}</Text>
+        <Text style={styles.meta}>{unit === 'g' ? 'Вес съедобной части, г' : `Количество (${measureLabel(unit)})`}</Text>
         <TextInput
           style={styles.input}
           value={grams}
           onChangeText={(value) => {
-            if ((unit === 'ml' ? /^\d*(?:[.,]\d{0,2})?$/ : /^\d*$/).test(value)) setGrams(value);
+            if ((unit === 'g' ? /^\d*$/ : /^\d*(?:[.,]\d{0,2})?$/).test(value)) setGrams(value);
           }}
-          maxLength={4}
-          keyboardType="number-pad"
-          accessibilityLabel={unit === 'ml' ? 'Объём продукта в миллилитрах' : 'Вес порции в граммах'}
+          maxLength={6}
+          keyboardType={unit === 'g' ? 'number-pad' : 'decimal-pad'}
+          accessibilityLabel={unit === 'g' ? 'Вес порции в граммах' : `Количество продукта в ${measureLabel(unit)}`}
         />
-        <Text style={styles.portion}>{portion ? formatMacros(portion) : `Укажи ${unit === 'ml' ? 'объём' : 'вес'} от 1 до 3000 ${unit === 'ml' ? 'мл' : 'г'}`}</Text>
-        {unit === 'ml' && weight !== null && <Text style={styles.meta}>Ориентировочная масса: {Math.round(weight * 10) / 10} г</Text>}
+        <Text style={styles.portion}>{portion ? formatMacros(portion) : `Укажи ${unit === 'tbsp' || unit === 'tsp' ? 'количество больше 0' : 'количество от 1'} до 3000 ${measureLabel(unit)}`}</Text>
+        {unit !== 'g' && weight !== null && <Text style={styles.meta}>Ориентировочная масса: {Math.round(weight * 10) / 10} г</Text>}
         <Pressable
           style={[styles.primary, !portion && styles.disabled]}
           accessibilityRole="button"
           disabled={!portion}
           onPress={() => {
-            if (portion) onSubmit({ name: `${selected.name} · ${quantity} ${unit === 'ml' ? 'мл' : 'г'}`, ...portion });
+            if (portion) onSubmit({ name: `${selected.name} · ${quantity} ${measureLabel(unit)}`, ...portion });
           }}>
           <Text style={styles.primaryText}>Добавить в дневник</Text>
         </Pressable>
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
   meta: { color: palette.muted, fontSize: 12, lineHeight: 17 },
   chevron: { color: palette.muted, fontSize: 23 },
   details: { gap: 10, paddingBottom: 4 },
-  units: { flexDirection: 'row', gap: 6 },
+  units: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   unit: { borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: palette.surfaceRaised },
   unitActive: { backgroundColor: '#263f66' },
   unitText: { color: palette.text, fontSize: 13 },

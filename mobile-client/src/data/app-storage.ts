@@ -42,7 +42,7 @@ function isRecipeIngredient(value: unknown): value is RecipeIngredient {
     && typeof ingredient.productName === 'string' && ingredient.productName.length > 0
     && isMacros(ingredient.per100g)
     && typeof ingredient.quantity === 'number' && Number.isFinite(ingredient.quantity) && ingredient.quantity > 0
-    && (ingredient.unit === 'g' || ingredient.unit === 'ml')
+    && (ingredient.unit === 'g' || ingredient.unit === 'ml' || ingredient.unit === 'tbsp' || ingredient.unit === 'tsp')
     && typeof ingredient.grams === 'number' && Number.isFinite(ingredient.grams) && ingredient.grams > 0;
 }
 

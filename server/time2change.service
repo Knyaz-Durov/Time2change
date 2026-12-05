@@ -1,0 +1,18 @@
+[Unit]
+Description=Time2change accounts and sync API
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/node %h/Documents/projects/Time2change/server/server.js
+StateDirectory=time2change
+StateDirectoryMode=0700
+Environment=DB_PATH=%S/time2change/time2change.sqlite
+Environment=ALLOWED_ORIGINS=http://localhost:8081,http://127.0.0.1:8081
+EnvironmentFile=-%h/.config/time2change/server.env
+UMask=0077
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

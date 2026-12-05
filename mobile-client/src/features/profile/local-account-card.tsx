@@ -28,6 +28,7 @@ function authError(error: unknown): string {
 
 export function LocalAccountCard() {
   const { nickname, updateNickname, account } = useAppStore();
+  const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [mode, setMode] = useState<AuthMode | null>(null);
   const [username, setUsername] = useState('');
@@ -35,6 +36,16 @@ export function LocalAccountCard() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [confirmImport, setConfirmImport] = useState(false);
+
+  const toggleAccount = () => {
+    if (expanded) {
+      setPassword('');
+      setMode(null);
+      setDraft(null);
+      setConfirmImport(false);
+    }
+    setExpanded(!expanded);
+  };
 
   const openAuth = (nextMode: AuthMode) => {
     const suggestion = canonicalUsername(account.username ?? nickname ?? '');
@@ -89,53 +100,67 @@ export function LocalAccountCard() {
 
   return (
     <View style={styles.card}>
-      {draft === null ? (
-        <Pressable style={styles.nicknameAction} accessibilityRole="button" accessibilityHint="Открывает редактирование никнейма" onPress={() => setDraft(nickname ?? account.username ?? '')}>
-          <Text style={styles.nickname}>{nickname ?? account.username ?? 'Гость'}</Text>
-        </Pressable>
-      ) : (
-        <>
-          <TextInput style={styles.input} accessibilityLabel="Никнейм" value={draft} onChangeText={setDraft} maxLength={32} placeholder="Никнейм" placeholderTextColor={palette.muted} returnKeyType="done" onSubmitEditing={saveNickname} />
+      <Pressable
+        style={styles.nicknameAction}
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        accessibilityHint="Открывает настройки аккаунта и синхронизации"
+        onPress={toggleAccount}
+      >
+        <Text style={styles.nickname}>{nickname ?? account.username ?? 'Гость'}</Text>
+        <Text style={styles.caption}>{expanded ? 'Скрыть настройки' : 'Аккаунт и синхронизация'}</Text>
+      </Pressable>
+
+      {expanded && <>
+        <Text style={styles.caption}>Вход нужен только для синхронизации между устройствами. В гостевом режиме записи хранятся на этом устройстве.</Text>
+        {draft === null ? (
           <View style={styles.actions}>
-            <Action label="Сохранить" onPress={saveNickname} />
-            <Action label="Отмена" onPress={() => setDraft(null)} />
+            <Action label="Изменить имя" onPress={() => setDraft(nickname ?? account.username ?? '')} />
           </View>
-        </>
-      )}
-      {account.username && !!syncLabels[account.syncStatus] && <Text style={styles.caption} accessibilityLiveRegion="polite">{syncLabels[account.syncStatus]}</Text>}
-      {mode && account.serverConfigured ? (
-        <>
-          <TextInput style={styles.input} accessibilityLabel="Ник для входа" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username" maxLength={64} placeholder="Ник" placeholderTextColor={palette.muted} editable={!busy && !account.username} />
-          <TextInput style={styles.input} accessibilityLabel="Пароль" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} maxLength={256} placeholder="Пароль" placeholderTextColor={palette.muted} returnKeyType="go" editable={!busy} onSubmitEditing={submitAuth} />
+        ) : (
+          <>
+            <TextInput style={styles.input} accessibilityLabel="Никнейм" value={draft} onChangeText={setDraft} maxLength={32} placeholder="Никнейм" placeholderTextColor={palette.muted} returnKeyType="done" onSubmitEditing={saveNickname} />
+            <View style={styles.actions}>
+              <Action label="Сохранить" onPress={saveNickname} />
+              <Action label="Отмена" onPress={() => setDraft(null)} />
+            </View>
+          </>
+        )}
+        {account.username && !!syncLabels[account.syncStatus] && <Text style={styles.caption} accessibilityLiveRegion="polite">{syncLabels[account.syncStatus]}</Text>}
+        {mode && account.serverConfigured ? (
+          <>
+            <TextInput style={styles.input} accessibilityLabel="Ник для входа" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username" maxLength={64} placeholder="Ник" placeholderTextColor={palette.muted} editable={!busy && !account.username} />
+            <TextInput style={styles.input} accessibilityLabel="Пароль" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} maxLength={256} placeholder="Пароль" placeholderTextColor={palette.muted} returnKeyType="go" editable={!busy} onSubmitEditing={submitAuth} />
+            <View style={styles.actions}>
+              <Action label={busy ? 'Подключение…' : mode === 'login' ? 'Войти' : 'Создать аккаунт'} disabled={busy} onPress={submitAuth} />
+              <Action label="Отмена" disabled={busy} onPress={() => { setPassword(''); setMessage(''); setMode(null); }} />
+            </View>
+          </>
+        ) : (
           <View style={styles.actions}>
-            <Action label={busy ? 'Подключение…' : mode === 'login' ? 'Войти' : 'Создать аккаунт'} disabled={busy} onPress={submitAuth} />
-            <Action label="Отмена" disabled={busy} onPress={() => { setPassword(''); setMessage(''); setMode(null); }} />
+            {!account.username && <>
+              <Action label="Войти" onPress={() => account.serverConfigured ? openAuth('login') : setMessage('Сервер аккаунтов не настроен.')} />
+              {account.serverConfigured && <Action label="Создать аккаунт" onPress={() => openAuth('register')} />}
+            </>}
+            {account.username && <>
+              {account.syncStatus === 'expired'
+                ? <Action label="Войти снова" onPress={() => openAuth('login')} />
+                : <Action label="Синхронизировать" disabled={busy || account.syncStatus === 'syncing'} onPress={account.syncNow} />}
+              <Action label="Выйти" disabled={busy} onPress={signOut} />
+            </>}
           </View>
-        </>
-      ) : (
-        <View style={styles.actions}>
-          {!account.username && <>
-            <Action label="Войти" onPress={() => account.serverConfigured ? openAuth('login') : setMessage('Сервер аккаунтов не настроен.')} />
-            {account.serverConfigured && <Action label="Создать аккаунт" onPress={() => openAuth('register')} />}
-          </>}
-          {account.username && <>
-            {account.syncStatus === 'expired'
-              ? <Action label="Войти снова" onPress={() => openAuth('login')} />
-              : <Action label="Синхронизировать" disabled={busy || account.syncStatus === 'syncing'} onPress={account.syncNow} />}
-            <Action label="Выйти" disabled={busy} onPress={signOut} />
-          </>}
-        </View>
-      )}
-      {!!message && <Text style={styles.caption} accessibilityLiveRegion="polite">{message}</Text>}
-      {account.canImportGuest && (confirmImport ? (
-        <>
-          <Text style={styles.caption}>Скопировать гостевой дневник в этот аккаунт?</Text>
-          <View style={styles.actions}>
-            <Action label="Скопировать" disabled={busy} onPress={() => { setConfirmImport(false); account.importGuest(); }} />
-            <Action label="Отмена" onPress={() => setConfirmImport(false)} />
-          </View>
-        </>
-      ) : <Action label="Перенести записи гостя" disabled={busy} onPress={() => setConfirmImport(true)} />)}
+        )}
+        {!!message && <Text style={styles.caption} accessibilityLiveRegion="polite">{message}</Text>}
+        {account.canImportGuest && (confirmImport ? (
+          <>
+            <Text style={styles.caption}>Скопировать гостевой дневник в этот аккаунт?</Text>
+            <View style={styles.actions}>
+              <Action label="Скопировать" disabled={busy} onPress={() => { setConfirmImport(false); account.importGuest(); }} />
+              <Action label="Отмена" onPress={() => setConfirmImport(false)} />
+            </View>
+          </>
+        ) : <Action label="Перенести записи гостя" disabled={busy} onPress={() => setConfirmImport(true)} />)}
+      </>}
     </View>
   );
 }

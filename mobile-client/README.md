@@ -60,7 +60,7 @@ assets/                    иконки и изображения приложе
 
 Set `EXPO_PUBLIC_API_URL` in `.env.local` to the server origin (for example `https://api.example.com`). Restart Expo after editing the value. Development builds may use `http://127.0.0.1:3000` when the API runs on the same host as the client. A physical phone needs a reachable HTTPS endpoint. When developing the web client, include its origin in the server's `ALLOWED_ORIGINS`.
 
-From Profile, sign in or create an account with a nickname and password. The editable display name is independent of the nickname used for sign-in. Native builds store the active session in SecureStore. The web session lasts until the page is reloaded or closed.
+Guest use is the default and does not require an account. Open the account controls by tapping the nickname in Profile, then sign in or create an account with a nickname and password to sync across devices. The editable display name is independent of the nickname used for sign-in. Native builds store the active session in SecureStore. The web session lasts until the page is reloaded or closed.
 
 Guest data and each account's offline copy are stored separately. An empty account can import a copy of the guest workspace from Profile. Edits are saved locally before being uploaded, and sync attempts resume when the app returns to the foreground. Profile also has a manual sync action.
 

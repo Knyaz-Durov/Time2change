@@ -2,7 +2,7 @@ export type Macros = { calories: number; protein: number; fat: number; carbs: nu
 export type DishInput = Macros & { name: string };
 export type Dish = DishInput & { id: number; date: string };
 export type CustomProduct = { id: string; name: string; category: 'Мои продукты'; per100g: Macros };
-export type MeasureUnit = 'g' | 'ml';
+export type MeasureUnit = 'g' | 'ml' | 'tbsp' | 'tsp';
 export type RecipeIngredient = {
   productId: string;
   productName: string;

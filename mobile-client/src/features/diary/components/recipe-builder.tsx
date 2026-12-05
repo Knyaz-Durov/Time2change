@@ -4,7 +4,7 @@ import type { DishInput, Macros, MeasureUnit, RecipeIngredient, SavedRecipe } fr
 import { palette } from '@/shared/theme/palette';
 import { useAppStore } from '@/state/app-store';
 import { products, type Product } from '../products';
-import { measureToGrams, supportsVolumeMeasure } from '../volume';
+import { measureLabel, measureToGrams, supportsVolumeMeasure } from '../volume';
 
 type Props = { onSubmit: (dish: DishInput) => void };
 type Ingredient = {
@@ -205,7 +205,7 @@ export function RecipeBuilder({ onSubmit }: Props) {
         {recipes.map((recipe) => (
           <View key={recipe.id} style={styles.savedRecipe}>
             <Text style={styles.ingredientName}>{recipe.name}</Text>
-            <Text style={styles.hint}>{recipe.ingredients.map((item) => `${item.productName} ${item.quantity} ${item.unit === 'ml' ? 'мл' : 'г'}`).join(' · ')}</Text>
+            <Text style={styles.hint}>{recipe.ingredients.map((item) => `${item.productName} ${item.quantity} ${measureLabel(item.unit)}`).join(' · ')}</Text>
             {recipe.cookedWeight && <Text style={styles.hint}>Готовый вес: {round(recipe.cookedWeight)} г</Text>}
             <View style={styles.rowButtons}>
               <Pressable style={styles.smallButton} onPress={() => loadRecipe(recipe)} accessibilityRole="button">
@@ -247,11 +247,11 @@ export function RecipeBuilder({ onSubmit }: Props) {
               <View style={styles.ingredientInfo}>
                 <Text style={styles.ingredientName}>{item.product.name}</Text>
                 <Text style={styles.hint}>{formatMacros(item.product.per100g)} на 100 г</Text>
-                {item.unit === 'ml' && valid && <Text style={styles.hint}>Оценка: {round(item.grams ?? 0)} г</Text>}
+                {item.unit !== 'g' && valid && <Text style={styles.hint}>Оценка: {round(item.grams ?? 0)} г</Text>}
               </View>
-              {(supportsVolumeMeasure(item.product.id) || item.unit === 'ml') && (
+              {(supportsVolumeMeasure(item.product.id) || item.unit !== 'g') && (
                 <View style={styles.unitControl}>
-                  {([['g', 'г'], ['ml', 'мл']] as const).map(([unit, label]) => (
+                  {([['g', 'г'], ['ml', 'мл'], ['tbsp', 'ст. л.'], ['tsp', 'ч. л.']] as const).map(([unit, label]) => (
                     <Pressable key={unit} style={[styles.unitButton, item.unit === unit && styles.unitActive]} onPress={() => setIngredients((current) => current.map((entry) => entry.key === item.key ? { ...entry, unit } : entry))} accessibilityRole="button" accessibilityState={{ selected: item.unit === unit }}>
                       <Text style={styles.unitText}>{label}</Text>
                     </Pressable>
@@ -268,9 +268,9 @@ export function RecipeBuilder({ onSubmit }: Props) {
                 }}
                 keyboardType="decimal-pad"
                 maxLength={8}
-                accessibilityLabel={`${item.unit === 'ml' ? 'Объём' : 'Вес'} ингредиента ${item.product.name}`}
+                accessibilityLabel={`${item.unit === 'g' ? 'Вес' : 'Количество'} ингредиента ${item.product.name} в ${measureLabel(item.unit)}`}
               />
-              <Text style={styles.unitText}>{item.unit === 'ml' ? 'мл' : 'г'}</Text>
+              <Text style={styles.unitText}>{measureLabel(item.unit)}</Text>
               <Pressable onPress={() => setIngredients((current) => current.filter((entry) => entry.key !== item.key))} accessibilityRole="button" accessibilityLabel={`Удалить ${item.product.name}`}>
                 <Text style={styles.remove}>×</Text>
               </Pressable>
@@ -345,8 +345,8 @@ const styles = StyleSheet.create({
   ingredientBlock: { gap: 3 },
   ingredientInfo: { flex: 1, gap: 3 },
   ingredientName: { color: palette.text, fontSize: 13, fontWeight: '600' },
-  unitControl: { flexDirection: 'row', gap: 2, borderRadius: 9, padding: 2, backgroundColor: palette.surface },
-  unitButton: { borderRadius: 7, minWidth: 29, paddingVertical: 6, alignItems: 'center' },
+  unitControl: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, borderRadius: 9, padding: 2, backgroundColor: palette.surface },
+  unitButton: { borderRadius: 7, minWidth: 29, paddingHorizontal: 3, paddingVertical: 6, alignItems: 'center' },
   unitActive: { backgroundColor: '#263f66' },
   unitText: { color: palette.muted, fontSize: 11 },
   gramsInput: { width: 58, minHeight: 38, borderRadius: 8, paddingHorizontal: 6, color: palette.text, backgroundColor: palette.surface },
