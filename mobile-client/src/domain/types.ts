@@ -37,6 +37,7 @@ export type WorkoutLogKey = { date: string; exerciseId: string; name: string };
 export type WorkoutLog = WorkoutLogKey & (
   { status: 'draft'; sets: WorkoutSetDraft[] } | { status: 'completed'; sets: WorkoutSet[] }
 );
+export type SleepSession = { id: string; startedAt: string; endedAt: string | null };
 export type AppData = {
   nickname: string | null;
   dishes: Dish[];
@@ -48,4 +49,5 @@ export type AppData = {
   exercises: ExerciseEntry[];
   workoutPrograms: WorkoutPrograms;
   workoutLogs: WorkoutLog[];
+  sleepSessions: SleepSession[];
 };

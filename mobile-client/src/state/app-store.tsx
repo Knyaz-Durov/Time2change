@@ -4,7 +4,7 @@ import { calculateGoals, dishesForDate, sumMacros } from '@/domain/nutrition';
 import { isValidProfile } from '@/domain/profile';
 import { isWorkoutProgram, trainingForDate } from '@/domain/training-plan';
 import { isWorkoutLog, upsertWorkoutLog } from '@/domain/workout-log';
-import type { AppData, CustomProduct, Dish, DishInput, ExerciseInput, Macros, PlannedWorkout, SavedRecipe, TrainingDay, UserProfile, Weekday, WorkoutLog } from '@/domain/types';
+import type { AppData, CustomProduct, Dish, DishInput, ExerciseInput, Macros, PlannedWorkout, SavedRecipe, SleepSession, TrainingDay, UserProfile, Weekday, WorkoutLog } from '@/domain/types';
 import { useToday } from '@/shared/lib/use-today';
 import { StorageStatus } from '@/shared/ui/storage-status';
 import { useAccountData } from './use-account-data';
@@ -32,6 +32,9 @@ type AppStore = AppData & {
   toggleTrainingWeekday: (day: Weekday) => void;
   setWorkoutProgram: (day: Weekday, program: PlannedWorkout) => void;
   saveWorkoutLog: (log: WorkoutLog) => void;
+  startSleep: () => void;
+  endSleep: () => void;
+  removeSleepSession: (id: string) => void;
 };
 const AppContext = createContext<AppStore | null>(null);
 
@@ -74,6 +77,20 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
         if (!isWorkoutLog(log)) return;
         setData((current) => current && ({ ...current, workoutLogs: upsertWorkoutLog(current.workoutLogs, log) }));
       },
+      startSleep: () => setData((current) => {
+        if (!current || current.sleepSessions.some((session) => session.endedAt === null)) return current;
+        const session: SleepSession = { id: `sleep-${Date.now()}-${Math.random().toString(36).slice(2)}`, startedAt: new Date().toISOString(), endedAt: null };
+        return { ...current, sleepSessions: [...current.sleepSessions, session] };
+      }),
+      endSleep: () => setData((current) => {
+        if (!current) return current;
+        const active = current.sleepSessions.find((session) => session.endedAt === null);
+        if (!active) return current;
+        const endedAt = new Date().toISOString();
+        if (Date.parse(endedAt) <= Date.parse(active.startedAt)) return current;
+        return { ...current, sleepSessions: current.sleepSessions.map((session) => session.id === active.id ? { ...session, endedAt } : session) };
+      }),
+      removeSleepSession: (id) => setData((current) => current && ({ ...current, sleepSessions: current.sleepSessions.filter((session) => session.id !== id && session.endedAt !== null) })),
       addDish: (date, dish) => setData((current) => current && ({
         ...current,
         dishes: [...current.dishes, { ...dish, id: Date.now() + Math.random(), date }],

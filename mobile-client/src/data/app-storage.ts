@@ -3,7 +3,7 @@ import { isExerciseInput } from '@/domain/exercises';
 import { DEFAULT_PROFILE, restoreProfile } from '@/domain/profile';
 import { DEFAULT_TRAINING_WEEKDAYS, DEFAULT_WORKOUT_PROGRAMS, WEEKDAYS, isWeekday, isWorkoutProgram } from '@/domain/training-plan';
 import { isWorkoutLog, workoutLogId } from '@/domain/workout-log';
-import type { AppData, CustomProduct, Dish, ExerciseEntry, RecipeIngredient, SavedRecipe, TrainingDay, WorkoutPrograms } from '@/domain/types';
+import type { AppData, CustomProduct, Dish, ExerciseEntry, RecipeIngredient, SavedRecipe, SleepSession, TrainingDay, WorkoutPrograms } from '@/domain/types';
 
 // Older snapshots omit fields introduced after the diary.
 const STORAGE_KEY = 'time2change:v1';
@@ -63,6 +63,17 @@ function isExerciseEntry(value: unknown): value is ExerciseEntry {
     && typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date);
 }
 
+function isSleepSession(value: unknown): value is SleepSession {
+  if (!value || typeof value !== 'object') return false;
+  const session = value as Record<string, unknown>;
+  const startedAt = typeof session.startedAt === 'string' ? Date.parse(session.startedAt) : Number.NaN;
+  const endedAt = session.endedAt === null ? null : typeof session.endedAt === 'string' ? Date.parse(session.endedAt) : Number.NaN;
+  return typeof session.id === 'string' && session.id.length > 0
+    && Number.isFinite(startedAt) && new Date(startedAt).toISOString() === session.startedAt
+    && (endedAt === null || (Number.isFinite(endedAt) && endedAt > startedAt
+      && new Date(endedAt).toISOString() === session.endedAt));
+}
+
 export function decodeAppData(raw: string): AppData {
   const value: unknown = JSON.parse(raw);
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid saved data');
@@ -106,14 +117,25 @@ export function decodeAppData(raw: string): AppData {
     throw new Error('Invalid saved data');
   }
   const workoutLogs = [...new Map(savedWorkoutLogs.map((log) => [workoutLogId(log), log])).values()];
+  const sleepSessions = saved.sleepSessions ?? [];
+  if (!Array.isArray(sleepSessions) || !sleepSessions.every(isSleepSession)) throw new Error('Invalid saved sleep data');
+  const sortedSleepSessions = [...sleepSessions].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
+  const activeSleepSessions = sortedSleepSessions.filter((session) => session.endedAt === null);
+  const overlaps = sortedSleepSessions.some((session, index) => {
+    const previous = sortedSleepSessions[index - 1];
+    return previous !== undefined && (previous.endedAt === null || Date.parse(previous.endedAt) > Date.parse(session.startedAt));
+  });
+  if (activeSleepSessions.length > 1 || overlaps) {
+    throw new Error('Overlapping saved sleep sessions');
+  }
   const nickname = typeof saved.nickname === 'string' ? saved.nickname.trim().slice(0, 32) || null : null;
-  return { nickname, profile, dishes, customProducts, recipes, dayTypes: dayTypes as Record<string, TrainingDay>, exercises, trainingWeekdays, workoutPrograms, workoutLogs };
+  return { nickname, profile, dishes, customProducts, recipes, dayTypes: dayTypes as Record<string, TrainingDay>, exercises, trainingWeekdays, workoutPrograms, workoutLogs, sleepSessions: sortedSleepSessions };
 }
 
 export function emptyAppData(): AppData {
   return {
     nickname: null, dishes: [], customProducts: [], recipes: [], profile: { ...DEFAULT_PROFILE }, dayTypes: {}, exercises: [], trainingWeekdays: [...DEFAULT_TRAINING_WEEKDAYS],
-    workoutPrograms: { ...DEFAULT_WORKOUT_PROGRAMS }, workoutLogs: [],
+    workoutPrograms: { ...DEFAULT_WORKOUT_PROGRAMS }, workoutLogs: [], sleepSessions: [],
   };
 }
 
