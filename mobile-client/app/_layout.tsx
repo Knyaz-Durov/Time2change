@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
 import { palette } from '@/shared/theme/palette';
+import { TrainingRemindersProvider } from '@/features/notifications/training-reminders';
 import { AppStoreProvider } from '@/state/app-store';
 
 const appTheme = {
@@ -21,12 +22,14 @@ const appTheme = {
 export default function RootLayout() {
   return (
     <AppStoreProvider>
-      <ThemeProvider value={appTheme}>
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" />
-        </Stack>
-        <StatusBar style="light" />
-      </ThemeProvider>
+      <TrainingRemindersProvider>
+        <ThemeProvider value={appTheme}>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="(tabs)" />
+          </Stack>
+          <StatusBar style="light" />
+        </ThemeProvider>
+      </TrainingRemindersProvider>
     </AppStoreProvider>
   );
 }

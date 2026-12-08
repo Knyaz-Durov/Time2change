@@ -1,97 +1,109 @@
-import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
 import { useAppStore } from '@/state/app-store';
 import { palette } from '@/shared/theme/palette';
 import { Screen } from '@/shared/ui/screen';
 import type { SleepSession } from '@/domain/types';
 
-const minute = 60_000;
-
-function durationLabel(milliseconds: number): string {
-  const minutes = Math.max(0, Math.floor(milliseconds / minute));
-  const hours = Math.floor(minutes / 60);
-  const remainder = minutes % 60;
-  return hours > 0 ? `${hours} ч ${String(remainder).padStart(2, '0')} мин` : `${remainder} мин`;
-}
-
 function dateTime(value: string): string {
-  return new Date(value).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(value).toLocaleString('ru-RU', {
+    day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
 }
 
-function SleepRow({ session, now }: { session: SleepSession; now: number }) {
-  const startedAt = Date.parse(session.startedAt);
-  const endedAt = session.endedAt ? Date.parse(session.endedAt) : now;
+function SleepRow({ session, deleting, onDeleteRequest, onDeleteConfirm, onDeleteCancel }: {
+  session: SleepSession;
+  deleting: boolean;
+  onDeleteRequest: () => void;
+  onDeleteConfirm: () => void;
+  onDeleteCancel: () => void;
+}) {
   return (
     <View style={styles.row}>
-      <View style={styles.rowHeading}>
-        <Text style={styles.rowTitle}>{dateTime(session.startedAt)}</Text>
-        <Text style={styles.rowDuration}>{durationLabel(endedAt - startedAt)}</Text>
+      <View style={styles.event}>
+        <Text style={styles.eventLabel}>Заснул</Text>
+        <Text style={styles.eventTime}>{dateTime(session.startedAt)}</Text>
       </View>
-      <Text style={styles.muted}>{session.endedAt ? `Пробуждение · ${dateTime(session.endedAt)}` : 'Сон ещё не завершён'}</Text>
+      <View style={styles.event}>
+        <Text style={styles.eventLabel}>Проснулся</Text>
+        <Text style={styles.eventTime}>{session.endedAt ? dateTime(session.endedAt) : 'Ожидает отметки'}</Text>
+      </View>
+      {deleting ? (
+        <View style={styles.confirmation} accessibilityLiveRegion="polite">
+          <Text style={styles.confirmationText}>Удалить эту запись сна?</Text>
+          <View style={styles.confirmationActions}>
+            <Pressable style={styles.deleteButton} onPress={onDeleteConfirm} accessibilityRole="button" accessibilityLabel="Подтвердить удаление записи сна">
+              <Text style={styles.deleteButtonText}>Удалить</Text>
+            </Pressable>
+            <Pressable style={styles.cancelButton} onPress={onDeleteCancel} accessibilityRole="button" accessibilityLabel="Отменить удаление записи сна">
+              <Text style={styles.cancelButtonText}>Отмена</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <Pressable style={styles.removeAction} onPress={onDeleteRequest} accessibilityRole="button" accessibilityLabel={`Удалить запись сна от ${dateTime(session.startedAt)}`}>
+          <Text style={styles.removeActionText}>Удалить запись</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
 
 export function SleepScreen() {
-  const { sleepSessions, startSleep, endSleep } = useAppStore();
-  const [now, setNow] = useState(0);
+  const { sleepSessions, startSleep, endSleep, removeSleepSession } = useAppStore();
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const active = sleepSessions.find((session) => session.endedAt === null) ?? null;
-  const activeId = active?.id;
-
-  useEffect(() => {
-    const initialUpdate = setTimeout(() => setNow(Date.now()), 0);
-    if (!activeId) return () => clearTimeout(initialUpdate);
-    const timer = setInterval(() => setNow(Date.now()), minute);
-    return () => {
-      clearTimeout(initialUpdate);
-      clearInterval(timer);
-    };
-  }, [activeId]);
-
-  const history = [...sleepSessions].filter((session) => session.endedAt !== null).sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
-  const recentWeek = history.filter((session) => now - Date.parse(session.startedAt) <= 7 * 24 * 60 * minute);
-  const average = recentWeek.length
-    ? recentWeek.reduce((sum, session) => sum + Date.parse(session.endedAt!) - Date.parse(session.startedAt), 0) / recentWeek.length
-    : null;
+  const history = [...sleepSessions].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
 
   return (
     <Screen title="Сон">
-      <View style={styles.hero}>
-        <Text style={styles.eyebrow}>ТРЕКЕР СНА</Text>
-        <Text style={styles.duration}>{active ? durationLabel(now - Date.parse(active.startedAt)) : '—'}</Text>
-        <Text style={styles.muted}>{active ? `Сон начался · ${dateTime(active.startedAt)}` : 'Отмечай начало и конец сна вручную'}</Text>
-        <Pressable style={[styles.button, active && styles.wakeButton]} onPress={active ? endSleep : startSleep} accessibilityRole="button">
-          <Text style={styles.buttonText}>{active ? 'Проснулся' : 'Лёг спать'}</Text>
+      <View style={styles.actionCard}>
+        <Text style={styles.prompt}>{active ? 'Когда проснёшься, отметь это здесь' : 'Отметь сон, когда ложишься и когда просыпаешься'}</Text>
+        <Pressable
+          style={[styles.button, active && styles.wakeButton]}
+          onPress={active ? endSleep : startSleep}
+          accessibilityRole="button"
+        >
+          <Text style={styles.buttonText}>{active ? 'Проснулся' : 'Заснул'}</Text>
         </Pressable>
+        {active && <Text style={styles.activeTime}>Сон начался: {dateTime(active.startedAt)}</Text>}
       </View>
 
-      <View style={styles.summary}>
-        <Text style={styles.sectionTitle}>Последние 7 дней</Text>
-        <Text style={styles.summaryValue}>{average === null ? 'Пока нет записей' : `В среднем ${durationLabel(average)} · ${recentWeek.length} ${recentWeek.length === 1 ? 'ночь' : recentWeek.length < 5 ? 'ночи' : 'ночей'}`}</Text>
-      </View>
-
-      <Text style={styles.sectionTitle}>История</Text>
-      {history.length ? history.slice(0, 30).map((session) => <SleepRow key={session.id} session={session} now={now} />) : (
-        <Text style={styles.empty}>Заверши первую запись сна, и здесь появится история.</Text>
+      <Text style={styles.sectionTitle}>Записи</Text>
+      {history.length ? history.map((session) => <SleepRow
+        key={session.id}
+        session={session}
+        deleting={pendingDeleteId === session.id}
+        onDeleteRequest={() => setPendingDeleteId(session.id)}
+        onDeleteConfirm={() => { removeSleepSession(session.id); setPendingDeleteId(null); }}
+        onDeleteCancel={() => setPendingDeleteId(null)}
+      />) : (
+        <Text style={styles.empty}>Нажми «Заснул», когда ляжешь спать. Утром добавь отметку пробуждения.</Text>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', backgroundColor: palette.surface, borderRadius: 20, paddingHorizontal: 20, paddingVertical: 28, gap: 12, marginBottom: 20 },
-  eyebrow: { color: palette.muted, fontSize: 11, letterSpacing: 1.4, fontWeight: '700' },
-  duration: { color: palette.text, fontSize: 38, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  muted: { color: palette.muted, fontSize: 13, textAlign: 'center' },
-  button: { minWidth: 180, alignItems: 'center', borderRadius: 13, paddingHorizontal: 20, paddingVertical: 13, marginTop: 6, backgroundColor: palette.blue },
+  actionCard: { alignItems: 'center', backgroundColor: palette.surface, borderRadius: 20, paddingHorizontal: 20, paddingVertical: 24, gap: 12, marginBottom: 22 },
+  prompt: { color: palette.muted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  button: { minWidth: 180, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 13, paddingHorizontal: 20, backgroundColor: palette.blue },
   wakeButton: { backgroundColor: '#b7791f' },
   buttonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  summary: { backgroundColor: palette.surface, borderRadius: 15, padding: 16, gap: 8, marginBottom: 22 },
-  sectionTitle: { color: palette.text, fontSize: 17, fontWeight: '700', marginBottom: 10 },
-  summaryValue: { color: palette.muted, fontSize: 14 },
-  row: { padding: 15, marginBottom: 9, backgroundColor: palette.surface, borderRadius: 14, gap: 7 },
-  rowHeading: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  rowTitle: { color: palette.text, fontSize: 14, fontWeight: '600' },
-  rowDuration: { color: palette.green, fontSize: 14, fontWeight: '700' },
+  activeTime: { color: palette.muted, fontSize: 13, textAlign: 'center' },
+  sectionTitle: { color: palette.text, fontSize: 19, fontWeight: '700', marginBottom: 10 },
+  row: { padding: 15, marginBottom: 9, backgroundColor: palette.surface, borderRadius: 14, gap: 14 },
+  confirmation: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 12, gap: 10 },
+  confirmationText: { color: palette.text, fontSize: 14, fontWeight: '600' },
+  confirmationActions: { flexDirection: 'row', gap: 8 },
+  removeAction: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', paddingHorizontal: 2 },
+  removeActionText: { color: palette.muted, fontSize: 14, fontWeight: '600' },
+  deleteButton: { minHeight: 40, justifyContent: 'center', borderRadius: 10, paddingHorizontal: 14, backgroundColor: '#7f1d1d' },
+  deleteButtonText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  cancelButton: { minHeight: 40, justifyContent: 'center', borderRadius: 10, paddingHorizontal: 14, backgroundColor: palette.surfaceRaised },
+  cancelButtonText: { color: palette.text, fontSize: 14, fontWeight: '600' },
+  event: { gap: 4 },
+  eventLabel: { color: palette.muted, fontSize: 12, fontWeight: '600' },
+  eventTime: { color: palette.text, fontSize: 15, fontWeight: '600' },
   empty: { color: palette.muted, padding: 14, backgroundColor: palette.surface, borderRadius: 14, lineHeight: 20 },
 });

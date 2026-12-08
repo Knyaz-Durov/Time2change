@@ -6,7 +6,7 @@ import { AddDishModal } from '@/features/diary/components/add-dish-modal';
 import { DishEntries } from '@/features/diary/components/dish-entries';
 import { WorkoutLogModal } from '@/features/training/workout-log-modal';
 import { dateKey } from '@/shared/lib/date';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Screen } from '@/shared/ui/screen';
 import { palette } from '@/shared/theme/palette';
 import { useAppStore } from '@/state/app-store';
@@ -22,6 +22,7 @@ export default function CalendarScreen() {
   const [selectedDate, setSelectedDate] = useState(() => dateKey(new Date()));
   const [editor, setEditor] = useState<{ date: string; dish?: Dish } | null>(null);
   const [exerciseDate, setExerciseDate] = useState<string | null>(null);
+  const [showEntryType, setShowEntryType] = useState(false);
   const [workoutEditor, setWorkoutEditor] = useState<string | null>(null);
   const days = useMemo(() => {
     const year = visibleMonth.getFullYear();
@@ -72,11 +73,6 @@ export default function CalendarScreen() {
               <Text style={styles.macros}>Белок {totals.protein} г · Жиры {totals.fat} г · Углеводы {totals.carbs} г</Text>
             </>
           ) : <Text style={styles.empty}>Записей о питании пока нет</Text>}
-          {selectedDate <= today && (
-            <Pressable style={styles.add} accessibilityRole="button" onPress={() => setEditor({ date: selectedDate })}>
-              <Text style={styles.addText}>Добавить запись</Text>
-            </Pressable>
-          )}
         </View>
         <View style={styles.summaryCard}>
           <Text style={styles.summaryTitle}>Упражнения</Text>
@@ -100,12 +96,12 @@ export default function CalendarScreen() {
               </Pressable>
             </View>
           ))}
-          {selectedDate <= today && (
-            <Pressable style={styles.add} accessibilityRole="button" onPress={() => setExerciseDate(selectedDate)}>
-              <Text style={styles.addText}>Добавить упражнение</Text>
-            </Pressable>
-          )}
         </View>
+        {selectedDate <= today && (
+          <Pressable style={styles.add} accessibilityRole="button" onPress={() => setShowEntryType(true)}>
+            <Text style={styles.addText}>Добавить запись</Text>
+          </Pressable>
+        )}
         {entries.length > 0 && (
           <View style={styles.entries}>
             <Text style={styles.summaryTitle}>Записи о питании</Text>
@@ -115,6 +111,24 @@ export default function CalendarScreen() {
       </Screen>
       {editor && <AddDishModal date={editor.date} dish={editor.dish} onClose={() => setEditor(null)} />}
       {exerciseDate && <AddExerciseModal date={exerciseDate} onClose={() => setExerciseDate(null)} />}
+      <Modal transparent animationType="fade" visible={showEntryType} onRequestClose={() => setShowEntryType(false)}>
+        <View style={styles.choiceOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowEntryType(false)} accessibilityLabel="Закрыть выбор типа записи" />
+          <View style={styles.choicePanel} accessibilityViewIsModal>
+            <Text style={styles.choiceTitle}>Что добавить?</Text>
+            <Text style={styles.choiceDate}>{selected.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+            <Pressable style={styles.choiceButton} accessibilityRole="button" onPress={() => { setShowEntryType(false); setEditor({ date: selectedDate }); }}>
+              <Text style={styles.addText}>Еду</Text>
+            </Pressable>
+            <Pressable style={styles.choiceButton} accessibilityRole="button" onPress={() => { setShowEntryType(false); setExerciseDate(selectedDate); }}>
+              <Text style={styles.addText}>Упражнение</Text>
+            </Pressable>
+            <Pressable style={styles.cancel} accessibilityRole="button" onPress={() => setShowEntryType(false)}>
+              <Text style={styles.cancelText}>Отмена</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
       {editingWorkout && (
         <WorkoutLogModal target={{ date: editingWorkout.date, exerciseId: editingWorkout.exerciseId, name: editingWorkout.name }}
           plannedSets={editingWorkout.sets.length} entry={editingWorkout} onClose={() => setWorkoutEditor(null)} />
@@ -148,4 +162,11 @@ const styles = StyleSheet.create({
   add: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: palette.blue, marginTop: 12 },
   addText: { color: '#fff', fontWeight: '700' },
   entries: { marginTop: 16 },
+  choiceOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 18, backgroundColor: '#000000aa' },
+  choicePanel: { width: '100%', maxWidth: 400, borderRadius: 20, padding: 18, gap: 10, backgroundColor: palette.surface },
+  choiceTitle: { color: palette.text, fontSize: 20, fontWeight: '700' },
+  choiceDate: { color: palette.muted, fontSize: 14, marginBottom: 4 },
+  choiceButton: { minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: palette.blue },
+  cancel: { minHeight: 42, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { color: palette.muted, fontWeight: '600' },
 });

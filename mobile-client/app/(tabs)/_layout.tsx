@@ -28,6 +28,7 @@ export default function TabLayout() {
       }} />
       <Tabs.Screen name="profile" options={{
         title: 'Профиль',
+        popToTopOnBlur: true,
         tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" style={{ color }} size={size} />,
       }} />
     </Tabs>

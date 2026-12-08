@@ -90,7 +90,7 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
         if (Date.parse(endedAt) <= Date.parse(active.startedAt)) return current;
         return { ...current, sleepSessions: current.sleepSessions.map((session) => session.id === active.id ? { ...session, endedAt } : session) };
       }),
-      removeSleepSession: (id) => setData((current) => current && ({ ...current, sleepSessions: current.sleepSessions.filter((session) => session.id !== id && session.endedAt !== null) })),
+      removeSleepSession: (id) => setData((current) => current && ({ ...current, sleepSessions: current.sleepSessions.filter((session) => session.id !== id) })),
       addDish: (date, dish) => setData((current) => current && ({
         ...current,
         dishes: [...current.dishes, { ...dish, id: Date.now() + Math.random(), date }],

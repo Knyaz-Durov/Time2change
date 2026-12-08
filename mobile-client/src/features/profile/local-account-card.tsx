@@ -26,9 +26,9 @@ function authError(error: unknown): string {
   return 'Не удалось войти. Проверь подключение и повтори.';
 }
 
-export function LocalAccountCard() {
+export function LocalAccountCard({ initiallyExpanded = false }: { initiallyExpanded?: boolean }) {
   const { nickname, updateNickname, account } = useAppStore();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initiallyExpanded);
   const [draft, setDraft] = useState<string | null>(null);
   const [mode, setMode] = useState<AuthMode | null>(null);
   const [username, setUsername] = useState('');
@@ -100,15 +100,17 @@ export function LocalAccountCard() {
 
   return (
     <View style={styles.card}>
+      <View style={styles.nicknameRow}>
+        <Text style={styles.nickname}>{nickname ?? account.username ?? 'Гость'}</Text>
+      </View>
       <Pressable
-        style={styles.nicknameAction}
+        style={styles.accountAction}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityHint="Открывает настройки аккаунта и синхронизации"
+        accessibilityHint="Открывает вход и синхронизацию аккаунта"
         onPress={toggleAccount}
       >
-        <Text style={styles.nickname}>{nickname ?? account.username ?? 'Гость'}</Text>
-        <Text style={styles.caption}>{expanded ? 'Скрыть настройки' : 'Аккаунт и синхронизация'}</Text>
+        <Text style={styles.caption}>{expanded ? 'Скрыть аккаунт и синхронизацию' : 'Аккаунт и синхронизация'}</Text>
       </Pressable>
 
       {expanded && <>
@@ -176,7 +178,8 @@ function Action({ label, onPress, disabled = false }: { label: string; onPress: 
 const styles = StyleSheet.create({
   card: { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 18, padding: 16, marginBottom: 16, gap: 8 },
   caption: { color: palette.muted, fontSize: 13, lineHeight: 19 },
-  nicknameAction: { minHeight: 44, justifyContent: 'center' },
+  nicknameRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  accountAction: { minHeight: 32, justifyContent: 'center' },
   nickname: { color: palette.text, fontSize: 18, fontWeight: '700' },
   input: { color: palette.text, fontSize: 16, backgroundColor: palette.surfaceRaised, borderRadius: 12, paddingHorizontal: 12, minHeight: 44 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
