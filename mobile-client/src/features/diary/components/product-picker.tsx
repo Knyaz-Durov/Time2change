@@ -108,7 +108,6 @@ export function ProductPicker({ onSubmit }: Props) {
           ))}
         </ScrollView>
       </View>
-      <Text style={styles.meta}>Примерное КБЖУ на 100 г. Для точного учёта используй данные с упаковки.</Text>
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
