@@ -1,14 +1,81 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useState } from 'react';
 import { useAppStore } from '@/state/app-store';
 import { palette } from '@/shared/theme/palette';
 import { Screen } from '@/shared/ui/screen';
+import { dateKey } from '@/shared/lib/date';
+import type { SleepEntryDraft, SleepEntryFields } from '@/domain/sleep';
 import type { SleepSession } from '@/domain/types';
 
 function dateTime(value: string): string {
   return new Date(value).toLocaleString('ru-RU', {
     day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
   });
+}
+
+function SleepMomentFields({ label, fields, onChange }: {
+  label: string;
+  fields: SleepEntryFields;
+  onChange: (fields: SleepEntryFields) => void;
+}) {
+  return (
+    <View style={styles.event}>
+      <Text style={styles.eventTime}>{label}</Text>
+      <View style={styles.formRow}>
+        <TextInput value={fields.date} placeholder="ДД.ММ.ГГГГ" accessibilityLabel={`Дата — ${label}`}
+          inputMode="numeric" placeholderTextColor={palette.muted} style={[styles.input, styles.dateInput]}
+          onChangeText={value => {
+            const digits = value.replace(/\D/g, '').slice(0, 8);
+            onChange({ ...fields, date: [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('.') });
+          }} />
+        <TextInput value={fields.time} placeholder="ЧЧ:ММ" accessibilityLabel={`Время — ${label}`}
+          inputMode="numeric" placeholderTextColor={palette.muted} style={styles.input}
+          onChangeText={value => {
+            const digits = value.replace(/\D/g, '').slice(0, 4);
+            onChange({ ...fields, time: [digits.slice(0, 2), digits.slice(2)].filter(Boolean).join(':') });
+          }} />
+      </View>
+    </View>
+  );
+}
+
+function ManualSleepEntry({ onClose }: { onClose: () => void }) {
+  const { addSleepEntry } = useAppStore();
+  const [draft, setDraft] = useState<SleepEntryDraft>(() => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const fields = (day: Date) => ({ date: dateKey(day).split('-').reverse().join('.'), time: '' });
+    return { bedtime: fields(yesterday), wakeUp: fields(today) };
+  });
+  const [error, setError] = useState<string | null>(null);
+
+  function change(key: keyof SleepEntryDraft, fields: SleepEntryFields) {
+    setDraft(current => ({ ...current, [key]: fields }));
+    setError(null);
+  }
+
+  function save() {
+    const message = addSleepEntry(draft);
+    if (message) setError(message);
+    else onClose();
+  }
+
+  return (
+    <View style={styles.manualForm}>
+      <SleepMomentFields label="Засыпание" fields={draft.bedtime} onChange={fields => change('bedtime', fields)} />
+      <SleepMomentFields label="Пробуждение" fields={draft.wakeUp} onChange={fields => change('wakeUp', fields)} />
+      {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+      <View style={styles.formRow}>
+        <Pressable style={styles.saveButton} onPress={save} accessibilityRole="button">
+          <Text style={styles.buttonText}>Сохранить</Text>
+        </Pressable>
+        <Pressable style={styles.cancelButton} onPress={onClose} accessibilityRole="button">
+          <Text style={styles.cancelButtonText}>Отмена</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
 }
 
 function SleepRow({ session, deleting, onDeleteRequest, onDeleteConfirm, onDeleteCancel }: {
@@ -52,6 +119,7 @@ function SleepRow({ session, deleting, onDeleteRequest, onDeleteConfirm, onDelet
 export function SleepScreen() {
   const { sleepSessions, startSleep, endSleep, removeSleepSession } = useAppStore();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [enteringManually, setEnteringManually] = useState(false);
   const active = sleepSessions.find((session) => session.endedAt === null) ?? null;
   const history = [...sleepSessions].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
 
@@ -67,6 +135,11 @@ export function SleepScreen() {
           <Text style={styles.buttonText}>{active ? 'Проснулся' : 'Заснул'}</Text>
         </Pressable>
         {active && <Text style={styles.activeTime}>Сон начался: {dateTime(active.startedAt)}</Text>}
+        {enteringManually ? <ManualSleepEntry onClose={() => setEnteringManually(false)} /> : (
+          <Pressable style={styles.manualAction} onPress={() => setEnteringManually(true)} accessibilityRole="button">
+            <Text style={styles.cancelButtonText}>Ввести время вручную</Text>
+          </Pressable>
+        )}
       </View>
 
       <Text style={styles.sectionTitle}>Записи</Text>
@@ -91,6 +164,13 @@ const styles = StyleSheet.create({
   wakeButton: { backgroundColor: '#b7791f' },
   buttonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   activeTime: { color: palette.muted, fontSize: 13, textAlign: 'center' },
+  manualAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
+  manualForm: { alignSelf: 'stretch', borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 16, gap: 14 },
+  formRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  input: { flexGrow: 1, minWidth: 82, minHeight: 44, paddingHorizontal: 12, borderRadius: 10, backgroundColor: palette.surfaceRaised, color: palette.text, fontSize: 16, fontVariant: ['tabular-nums'] },
+  dateInput: { minWidth: 128 },
+  saveButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 10, backgroundColor: palette.blue },
+  error: { fontSize: 14, color: palette.orange },
   sectionTitle: { color: palette.text, fontSize: 19, fontWeight: '700', marginBottom: 10 },
   row: { padding: 15, marginBottom: 9, backgroundColor: palette.surface, borderRadius: 14, gap: 14 },
   confirmation: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 12, gap: 10 },

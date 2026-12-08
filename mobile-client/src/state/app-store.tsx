@@ -2,6 +2,7 @@ import { createContext, Fragment, useContext, useMemo, type PropsWithChildren } 
 import { isExerciseInput } from '@/domain/exercises';
 import { calculateGoals, dishesForDate, sumMacros } from '@/domain/nutrition';
 import { isValidProfile } from '@/domain/profile';
+import { readSleepEntry, type SleepEntryDraft } from '@/domain/sleep';
 import { isWorkoutProgram, trainingForDate } from '@/domain/training-plan';
 import { isWorkoutLog, upsertWorkoutLog } from '@/domain/workout-log';
 import type { AppData, CustomProduct, Dish, DishInput, ExerciseInput, Macros, PlannedWorkout, SavedRecipe, SleepSession, TrainingDay, UserProfile, Weekday, WorkoutLog } from '@/domain/types';
@@ -34,6 +35,7 @@ type AppStore = AppData & {
   saveWorkoutLog: (log: WorkoutLog) => void;
   startSleep: () => void;
   endSleep: () => void;
+  addSleepEntry: (draft: SleepEntryDraft) => string | null;
   removeSleepSession: (id: string) => void;
 };
 const AppContext = createContext<AppStore | null>(null);
@@ -90,6 +92,20 @@ export function AppStoreProvider({ children }: PropsWithChildren) {
         if (Date.parse(endedAt) <= Date.parse(active.startedAt)) return current;
         return { ...current, sleepSessions: current.sleepSessions.map((session) => session.id === active.id ? { ...session, endedAt } : session) };
       }),
+      addSleepEntry: (draft) => {
+        let error: string | null = 'Не удалось добавить запись. Попробуй ещё раз.';
+        setData(current => {
+          const result = readSleepEntry(draft, current.sleepSessions);
+          if ('error' in result) {
+            error = result.error;
+            return current;
+          }
+          const session = { id: `sleep-${Date.now()}-${Math.random().toString(36).slice(2)}`, ...result.interval };
+          error = null;
+          return { ...current, sleepSessions: [...current.sleepSessions, session] };
+        });
+        return error;
+      },
       removeSleepSession: (id) => setData((current) => current && ({ ...current, sleepSessions: current.sleepSessions.filter((session) => session.id !== id) })),
       addDish: (date, dish) => setData((current) => current && ({
         ...current,
