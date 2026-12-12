@@ -1,14 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette } from '@/shared/theme/palette';
 
 export default function TabLayout() {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs screenOptions={{
       headerShown: false,
-      tabBarStyle: { backgroundColor: palette.background, borderTopColor: palette.border },
-      tabBarActiveTintColor: palette.blue,
+      tabBarStyle: {
+        height: 64 + bottom,
+        paddingTop: 8,
+        paddingBottom: Math.max(bottom, 6),
+        backgroundColor: palette.surface,
+        borderTopColor: palette.border,
+        borderTopWidth: 1,
+      },
+      tabBarActiveTintColor: palette.accent,
       tabBarInactiveTintColor: palette.muted,
+      tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginHorizontal: 0 },
+      tabBarItemStyle: { borderRadius: 14 },
     }}>
       <Tabs.Screen name="index" options={{
         title: 'Главная',

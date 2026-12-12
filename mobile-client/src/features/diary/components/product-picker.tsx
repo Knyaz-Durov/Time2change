@@ -48,6 +48,9 @@ export function ProductPicker({ onSubmit }: Props) {
         </Pressable>
         <Text style={styles.name}>{selected.name}</Text>
         <Text style={styles.meta}>На 100 г · {formatMacros(selected.per100g)}</Text>
+        {unit === 'g' && <View style={styles.quickAmounts}>
+          {[50, 100, 150, 200].map(amount => <Pressable key={amount} style={[styles.quickAmount, quantity === amount && styles.quickAmountActive]} accessibilityRole="button" accessibilityState={{ selected: quantity === amount }} onPress={() => setGrams(String(amount))}><Text style={styles.quickText}>{amount} г</Text></Pressable>)}
+        </View>}
         {supportsVolumeMeasure(selected.id) && (
           <View style={styles.units}>
             {([['g', 'Граммы'], ['ml', 'Миллилитры'], ['tbsp', 'Столовые ложки'], ['tsp', 'Чайные ложки']] as const).map(([value, label]) => (
@@ -68,7 +71,7 @@ export function ProductPicker({ onSubmit }: Props) {
           keyboardType={unit === 'g' ? 'number-pad' : 'decimal-pad'}
           accessibilityLabel={unit === 'g' ? 'Вес порции в граммах' : `Количество продукта в ${measureLabel(unit)}`}
         />
-        <Text style={styles.portion}>{portion ? formatMacros(portion) : `Укажи ${unit === 'tbsp' || unit === 'tsp' ? 'количество больше 0' : 'количество от 1'} до 3000 ${measureLabel(unit)}`}</Text>
+        {portion ? <View style={styles.macroPreview}><Text style={styles.previewLabel}>В эту запись попадёт</Text><Text style={styles.previewCalories}>{portion.calories} ккал</Text><Text style={styles.previewMacros}>Белки {portion.protein} г · Жиры {portion.fat} г · Углеводы {portion.carbs} г</Text></View> : <Text style={styles.portion}>Укажи {unit === 'tbsp' || unit === 'tsp' ? 'количество больше 0' : 'количество от 1'} до 3000 {measureLabel(unit)}</Text>}
         {unit !== 'g' && weight !== null && <Text style={styles.meta}>Ориентировочная масса: {Math.round(weight * 10) / 10} г</Text>}
         <Pressable
           style={[styles.primary, !portion && styles.disabled]}
@@ -77,7 +80,7 @@ export function ProductPicker({ onSubmit }: Props) {
           onPress={() => {
             if (portion) onSubmit({ name: `${selected.name} · ${quantity} ${measureLabel(unit)}`, ...portion });
           }}>
-          <Text style={styles.primaryText}>Добавить в дневник</Text>
+          <Text style={styles.primaryText}>Добавить · {portion?.calories ?? 0} ккал</Text>
         </Pressable>
       </ScrollView>
     );
@@ -94,6 +97,7 @@ export function ProductPicker({ onSubmit }: Props) {
         autoCorrect={false}
         accessibilityLabel="Поиск по каталогу"
       />
+      <Text style={styles.resultHint}>Выбери продукт, чтобы указать вес порции</Text>
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.filters}>
           {[null, ...productCategories].map((item) => (
@@ -135,25 +139,34 @@ export function ProductPicker({ onSubmit }: Props) {
 
 const styles = StyleSheet.create({
   catalog: { flex: 1, minHeight: 0, gap: 10 },
-  input: { minHeight: 46, borderRadius: 12, paddingHorizontal: 12, color: palette.text, backgroundColor: palette.surfaceRaised },
+  input: { minHeight: 48, borderRadius: 14, paddingHorizontal: 14, color: palette.text, backgroundColor: palette.surfaceRaised, borderWidth: 1, borderColor: palette.border, fontSize: 16 },
+  resultHint: { color: palette.muted, fontSize: 12, marginTop: -4 },
   filters: { gap: 6 },
   chip: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: palette.surfaceRaised },
-  chipActive: { backgroundColor: '#263f66' },
+  chipActive: { backgroundColor: '#23364f', borderColor: palette.blue },
   chipText: { color: palette.text, fontSize: 13 },
   list: { gap: 6, paddingBottom: 6 },
-  item: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, backgroundColor: palette.surfaceRaised, padding: 12, gap: 10 },
+  item: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, padding: 14, gap: 10, minHeight: 66 },
   itemInfo: { flex: 1, gap: 4 },
   name: { color: palette.text, fontSize: 15, fontWeight: '700' },
   meta: { color: palette.muted, fontSize: 12, lineHeight: 17 },
   chevron: { color: palette.muted, fontSize: 23 },
   details: { gap: 10, paddingBottom: 4 },
+  quickAmounts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  quickAmount: { minHeight: 42, minWidth: 64, justifyContent: 'center', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface },
+  quickAmountActive: { borderColor: palette.blue, backgroundColor: '#23364f' },
+  quickText: { color: palette.text, fontSize: 14, fontWeight: '600' },
   units: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   unit: { borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: palette.surfaceRaised },
-  unitActive: { backgroundColor: '#263f66' },
+  unitActive: { backgroundColor: '#23364f', borderColor: palette.blue },
   unitText: { color: palette.text, fontSize: 13 },
   back: { color: '#bfdbfe', fontSize: 15, paddingVertical: 4 },
-  portion: { color: palette.text, fontSize: 15, paddingVertical: 4 },
-  primary: { minHeight: 48, borderRadius: 14, backgroundColor: palette.blue, alignItems: 'center', justifyContent: 'center' },
+  portion: { color: palette.orange, fontSize: 14, paddingVertical: 4 },
+  macroPreview: { gap: 4, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: palette.blue, backgroundColor: '#17283e' },
+  previewLabel: { color: palette.muted, fontSize: 12 },
+  previewCalories: { color: palette.text, fontSize: 22, fontWeight: '700' },
+  previewMacros: { color: palette.text, fontSize: 13, lineHeight: 19 },
+  primary: { minHeight: 52, borderRadius: 14, backgroundColor: palette.blue, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.45 },
   primaryText: { color: '#fff', fontWeight: '700' },
   empty: { color: palette.muted, textAlign: 'center', paddingVertical: 20 },

@@ -13,6 +13,7 @@ import { useAppStore } from '@/state/app-store';
 import { AddExerciseModal } from './add-exercise-modal';
 
 const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+const monthGenitive = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
 
@@ -32,7 +33,10 @@ export default function CalendarScreen() {
     return [...Array(offset).fill(null), ...Array.from({ length: count }, (_, index) => index + 1)];
   }, [visibleMonth]);
   const completedWorkouts = workoutLogs.filter((log) => log.status === 'completed');
-  const loggedDates = new Set([...dishes, ...exercises, ...completedWorkouts].map(({ date }) => date));
+  const performedDates = new Set([...exercises.map(({ date }) => date), ...completedWorkouts.map(({ date }) => date)]);
+  const foodDates = new Set(dishes.map(({ date }) => date));
+  const monthPrefix = `${visibleMonth.getFullYear()}-${String(visibleMonth.getMonth() + 1).padStart(2, '0')}`;
+  const performedCount = [...performedDates].filter((date) => date.startsWith(`${monthPrefix}-`)).length;
   const entries = dishesForDate(dishes, selectedDate);
   const exerciseEntries = exercises.filter((exercise) => exercise.date === selectedDate);
   const plannedEntries = completedWorkouts.filter((log) => log.date === selectedDate);
@@ -49,6 +53,17 @@ export default function CalendarScreen() {
           <Text style={styles.monthTitle}>{monthNames[visibleMonth.getMonth()]} {visibleMonth.getFullYear()}</Text>
           <Pressable onPress={() => changeMonth(1)} style={styles.arrow}><Text style={styles.arrowText}>›</Text></Pressable>
         </View>
+        <View style={styles.monthProgress}>
+          <Text style={styles.progressValue}>{performedCount}</Text>
+          <View style={styles.progressCopy}>
+            <Text style={styles.progressTitle}>Тренировочных дней</Text>
+            <Text style={styles.progressCaption}>за этот месяц</Text>
+          </View>
+          <View style={styles.legend}>
+            <View style={styles.legendItem}><View style={styles.workoutLegend} /><Text style={styles.legendText}>тренировка</Text></View>
+            <View style={styles.legendItem}><View style={styles.foodLegend} /><Text style={styles.legendText}>еда</Text></View>
+          </View>
+        </View>
         <View style={styles.grid}>
           {weekdays.map((day) => <Text key={day} style={styles.weekday}>{day}</Text>)}
           {days.map((day, index) => {
@@ -56,10 +71,13 @@ export default function CalendarScreen() {
             const date = dateKey(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day));
             const isSelected = selectedDate === date;
             return (
-              <Pressable key={date} onPress={() => setSelectedDate(date)} style={styles.dayCell} accessibilityRole="button" accessibilityState={{ selected: isSelected }}>
+              <Pressable key={date} onPress={() => setSelectedDate(date)} style={styles.dayCell} accessibilityRole="button" accessibilityLabel={`${day} ${monthGenitive[visibleMonth.getMonth()]} ${visibleMonth.getFullYear()}${performedDates.has(date) ? ', записаны упражнения' : ''}${foodDates.has(date) ? ', есть записи о еде' : ''}`} accessibilityState={{ selected: isSelected }}>
                 <View style={[styles.day, isSelected && styles.selectedDay]}>
                   <Text style={[styles.dayText, isSelected && styles.selectedDayText]}>{day}</Text>
-                  {loggedDates.has(date) && <View style={[styles.dot, isSelected && styles.selectedDot]} />}
+                  <View style={styles.markers}>
+                    {performedDates.has(date) && <View style={styles.workoutLegend} />}
+                    {foodDates.has(date) && <View style={styles.foodLegend} />}
+                  </View>
                 </View>
               </Pressable>
             );
@@ -76,8 +94,10 @@ export default function CalendarScreen() {
         </View>
         <View style={styles.summaryCard}>
           <Text style={styles.summaryTitle}>Упражнения</Text>
+          {plannedEntries.length > 0 && <Text style={styles.performedLabel}>✓ Есть выполненные упражнения</Text>}
+          {exerciseEntries.length > 0 && <Text style={styles.performedLabel}>✓ Записаны упражнения</Text>}
           {exerciseEntries.length === 0 && plannedEntries.length === 0 && (
-            <Text style={styles.empty}>Например: жим лёжа · 3 × 8 · 50 кг</Text>
+            <Text style={styles.empty}>В этот день пока нет записей о тренировке.</Text>
           )}
           {exerciseEntries.map(({ id, name, sets, reps, weight }) => (
             <View key={id} style={styles.exercise}>
@@ -142,22 +162,32 @@ const styles = StyleSheet.create({
   monthTitle: { color: palette.text, fontSize: 20, fontWeight: '700' },
   arrow: { width: 42, height: 42, borderRadius: 21, backgroundColor: palette.surface, alignItems: 'center', justifyContent: 'center' },
   arrowText: { color: palette.text, fontSize: 30, lineHeight: 34 },
+  monthProgress: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, marginBottom: 12, borderRadius: 16, backgroundColor: palette.surface },
+  progressValue: { color: palette.green, fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  progressCopy: { flex: 1, gap: 2 },
+  progressTitle: { color: palette.text, fontSize: 14, fontWeight: '700' },
+  progressCaption: { color: palette.muted, fontSize: 12 },
+  legend: { alignItems: 'flex-start', gap: 4 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  workoutLegend: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.green },
+  foodLegend: { width: 6, height: 6, borderRadius: 3, backgroundColor: palette.accent },
+  legendText: { color: palette.muted, fontSize: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 18, padding: 8 },
   weekday: { width: '14.2857%', textAlign: 'center', color: palette.muted, fontSize: 12, paddingVertical: 8 },
   dayCell: { width: '14.2857%', height: 48, alignItems: 'center', justifyContent: 'center' },
   day: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  selectedDay: { backgroundColor: palette.blue },
+  selectedDay: { backgroundColor: palette.accentSoft, borderColor: palette.accent, borderWidth: 1 },
   dayText: { color: palette.text, fontSize: 15 },
   selectedDayText: { color: '#fff', fontWeight: '700' },
-  dot: { position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 2, backgroundColor: palette.green },
-  selectedDot: { backgroundColor: '#fff' },
+  markers: { position: 'absolute', bottom: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
   summaryCard: { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 18, padding: 18, marginTop: 16 },
-  summaryTitle: { color: palette.text, fontSize: 17, fontWeight: '700', marginBottom: 8, textTransform: 'capitalize' },
+  summaryTitle: { color: palette.text, fontSize: 17, fontWeight: '700', marginBottom: 8 },
   calories: { color: palette.orange, fontSize: 24, fontWeight: '700', marginBottom: 5 },
   macros: { color: palette.muted, fontSize: 14, lineHeight: 21 },
   empty: { color: palette.muted, fontSize: 14, paddingVertical: 4 },
   exercise: { borderTopWidth: 1, borderTopColor: palette.border, paddingVertical: 8, gap: 2 },
   exerciseName: { color: palette.text, fontSize: 15, fontWeight: '600' },
+  performedLabel: { color: palette.green, fontSize: 13, fontWeight: '700', marginBottom: 6 },
   editText: { color: '#bfdbfe', fontSize: 14, fontWeight: '600', paddingVertical: 8 },
   add: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: palette.blue, marginTop: 12 },
   addText: { color: '#fff', fontWeight: '700' },

@@ -38,7 +38,7 @@ export function AddDishModal({ date, dish, onClose }: Props) {
           </View>
           {!dish && (
             <View style={styles.tabs}>
-              {([['catalog', 'Каталог'], ['recipe', 'Рецепт'], ['products', 'Мои продукты'], ['custom', 'Вручную']] as const).map(([id, label]) => (
+              {([['catalog', 'Продукты'], ['custom', 'КБЖУ вручную'], ['recipe', 'Рецепт'], ['products', 'Мои продукты']] as const).map(([id, label]) => (
                 <Pressable
                   key={id}
                   style={[styles.tab, tab === id && styles.active]}
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   date: { color: palette.muted, fontSize: 13 },
   close: { color: palette.muted, fontSize: 22, padding: 4 },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tab: { flexBasis: '48%', flexGrow: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center', backgroundColor: palette.surfaceRaised },
-  active: { backgroundColor: '#263f66' },
+  tab: { flexBasis: '48%', flexGrow: 1, minHeight: 44, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceRaised, borderWidth: 1, borderColor: palette.border },
+  active: { backgroundColor: '#23364f', borderColor: palette.blue },
   tabText: { color: palette.text, fontWeight: '700' },
 });

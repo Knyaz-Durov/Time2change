@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useState } from 'react';
+import { useRef, useState, type ElementRef } from 'react';
 import { useAppStore } from '@/state/app-store';
 import { palette } from '@/shared/theme/palette';
 import { Screen } from '@/shared/ui/screen';
@@ -18,18 +18,21 @@ function SleepMomentFields({ label, fields, onChange }: {
   fields: SleepEntryFields;
   onChange: (fields: SleepEntryFields) => void;
 }) {
+  const timeRef = useRef<ElementRef<typeof TextInput>>(null);
   return (
     <View style={styles.event}>
       <Text style={styles.eventTime}>{label}</Text>
       <View style={styles.formRow}>
         <TextInput value={fields.date} placeholder="ДД.ММ.ГГГГ" accessibilityLabel={`Дата — ${label}`}
           inputMode="numeric" placeholderTextColor={palette.muted} style={[styles.input, styles.dateInput]}
+          returnKeyType="next" onSubmitEditing={() => timeRef.current?.focus()}
           onChangeText={value => {
             const digits = value.replace(/\D/g, '').slice(0, 8);
             onChange({ ...fields, date: [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('.') });
           }} />
-        <TextInput value={fields.time} placeholder="ЧЧ:ММ" accessibilityLabel={`Время — ${label}`}
+        <TextInput ref={timeRef} value={fields.time} placeholder="ЧЧ:ММ" accessibilityLabel={`Время — ${label}`}
           inputMode="numeric" placeholderTextColor={palette.muted} style={styles.input}
+          keyboardType="number-pad" returnKeyType="done"
           onChangeText={value => {
             const digits = value.replace(/\D/g, '').slice(0, 4);
             onChange({ ...fields, time: [digits.slice(0, 2), digits.slice(2)].filter(Boolean).join(':') });
@@ -49,6 +52,10 @@ function ManualSleepEntry({ onClose }: { onClose: () => void }) {
     return { bedtime: fields(yesterday), wakeUp: fields(today) };
   });
   const [error, setError] = useState<string | null>(null);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  const dateText = (date: Date) => dateKey(date).split('-').reverse().join('.');
 
   function change(key: keyof SleepEntryDraft, fields: SleepEntryFields) {
     setDraft(current => ({ ...current, [key]: fields }));
@@ -64,7 +71,15 @@ function ManualSleepEntry({ onClose }: { onClose: () => void }) {
   return (
     <View style={styles.manualForm}>
       <SleepMomentFields label="Засыпание" fields={draft.bedtime} onChange={fields => change('bedtime', fields)} />
+      <View style={styles.dateShortcuts}>
+        <Pressable style={styles.shortcut} onPress={() => change('bedtime', { ...draft.bedtime, date: dateText(yesterday) })} accessibilityRole="button"><Text style={styles.shortcutText}>Вчера</Text></Pressable>
+        <Pressable style={styles.shortcut} onPress={() => change('bedtime', { ...draft.bedtime, date: dateText(today) })} accessibilityRole="button"><Text style={styles.shortcutText}>Сегодня</Text></Pressable>
+      </View>
       <SleepMomentFields label="Пробуждение" fields={draft.wakeUp} onChange={fields => change('wakeUp', fields)} />
+      <View style={styles.dateShortcuts}>
+        <Pressable style={styles.shortcut} onPress={() => change('wakeUp', { ...draft.wakeUp, date: dateText(yesterday) })} accessibilityRole="button"><Text style={styles.shortcutText}>Вчера</Text></Pressable>
+        <Pressable style={styles.shortcut} onPress={() => change('wakeUp', { ...draft.wakeUp, date: dateText(today) })} accessibilityRole="button"><Text style={styles.shortcutText}>Сегодня</Text></Pressable>
+      </View>
       {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
       <View style={styles.formRow}>
         <Pressable style={styles.saveButton} onPress={save} accessibilityRole="button">
@@ -126,7 +141,7 @@ export function SleepScreen() {
   return (
     <Screen title="Сон">
       <View style={styles.actionCard}>
-        <Text style={styles.prompt}>{active ? 'Когда проснёшься, отметь это здесь' : 'Отметь сон, когда ложишься и когда просыпаешься'}</Text>
+        <Text style={styles.prompt}>{active ? `Сон начался ${dateTime(active.startedAt)}` : history[0]?.endedAt ? `Последнее пробуждение ${dateTime(history[0].endedAt)}` : 'Записывай засыпание и пробуждение, чтобы видеть свой режим.'}</Text>
         <Pressable
           style={[styles.button, active && styles.wakeButton]}
           onPress={active ? endSleep : startSleep}
@@ -134,7 +149,6 @@ export function SleepScreen() {
         >
           <Text style={styles.buttonText}>{active ? 'Проснулся' : 'Заснул'}</Text>
         </Pressable>
-        {active && <Text style={styles.activeTime}>Сон начался: {dateTime(active.startedAt)}</Text>}
         {enteringManually ? <ManualSleepEntry onClose={() => setEnteringManually(false)} /> : (
           <Pressable style={styles.manualAction} onPress={() => setEnteringManually(true)} accessibilityRole="button">
             <Text style={styles.cancelButtonText}>Ввести время вручную</Text>
@@ -142,7 +156,10 @@ export function SleepScreen() {
         )}
       </View>
 
-      <Text style={styles.sectionTitle}>Записи</Text>
+      <View style={styles.historyHeading}>
+        <Text style={styles.sectionTitle}>История сна</Text>
+        <Text style={styles.historyCount}>{history.length}</Text>
+      </View>
       {history.length ? history.map((session) => <SleepRow
         key={session.id}
         session={session}
@@ -158,21 +175,25 @@ export function SleepScreen() {
 }
 
 const styles = StyleSheet.create({
-  actionCard: { alignItems: 'center', backgroundColor: palette.surface, borderRadius: 20, paddingHorizontal: 20, paddingVertical: 24, gap: 12, marginBottom: 22 },
+  actionCard: { alignItems: 'center', backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 22, paddingHorizontal: 20, paddingVertical: 24, gap: 12, marginBottom: 22 },
   prompt: { color: palette.muted, fontSize: 14, lineHeight: 21, textAlign: 'center' },
-  button: { minWidth: 180, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 13, paddingHorizontal: 20, backgroundColor: palette.blue },
-  wakeButton: { backgroundColor: '#b7791f' },
-  buttonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  activeTime: { color: palette.muted, fontSize: 13, textAlign: 'center' },
-  manualAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
-  manualForm: { alignSelf: 'stretch', borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 16, gap: 14 },
+  button: { width: '100%', minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 16, paddingHorizontal: 20, backgroundColor: palette.accent },
+  wakeButton: { backgroundColor: palette.accentSoft },
+  buttonText: { color: palette.onAccent, fontSize: 15, fontWeight: '700' },
+  dateShortcuts: { flexDirection: 'row', gap: 7 },
+  shortcut: { minHeight: 34, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 10, backgroundColor: palette.accentSoft },
+  shortcutText: { color: palette.text, fontSize: 13, fontWeight: '600' },
+  manualAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 12, backgroundColor: palette.surfaceRaised },
+  manualForm: { alignSelf: 'stretch', borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 16, gap: 16 },
   formRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  input: { flexGrow: 1, minWidth: 82, minHeight: 44, paddingHorizontal: 12, borderRadius: 10, backgroundColor: palette.surfaceRaised, color: palette.text, fontSize: 16, fontVariant: ['tabular-nums'] },
+  input: { flexGrow: 1, minWidth: 82, minHeight: 50, paddingHorizontal: 14, borderRadius: 13, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surfaceRaised, color: palette.text, fontSize: 16, fontVariant: ['tabular-nums'] },
   dateInput: { minWidth: 128 },
-  saveButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 10, backgroundColor: palette.blue },
+  saveButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 13, backgroundColor: palette.accent },
   error: { fontSize: 14, color: palette.orange },
-  sectionTitle: { color: palette.text, fontSize: 19, fontWeight: '700', marginBottom: 10 },
-  row: { padding: 15, marginBottom: 9, backgroundColor: palette.surface, borderRadius: 14, gap: 14 },
+  historyHeading: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  sectionTitle: { color: palette.text, fontSize: 19, fontWeight: '700' },
+  historyCount: { color: palette.muted, fontSize: 12, backgroundColor: palette.surfaceRaised, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10 },
+  row: { padding: 17, marginBottom: 10, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border, borderRadius: 17, gap: 14 },
   confirmation: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 12, gap: 10 },
   confirmationText: { color: palette.text, fontSize: 14, fontWeight: '600' },
   confirmationActions: { flexDirection: 'row', gap: 8 },

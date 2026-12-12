@@ -103,20 +103,22 @@ export function LocalAccountCard({ initiallyExpanded = false }: { initiallyExpan
       <View style={styles.nicknameRow}>
         <Text style={styles.nickname}>{nickname ?? account.username ?? 'Гость'}</Text>
       </View>
-      <Pressable
+      {!initiallyExpanded && <Pressable
         style={styles.accountAction}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         accessibilityHint="Открывает вход и синхронизацию аккаунта"
         onPress={toggleAccount}
-      >
-        <Text style={styles.caption}>{expanded ? 'Скрыть аккаунт и синхронизацию' : 'Аккаунт и синхронизация'}</Text>
-      </Pressable>
+      ><Text style={styles.caption}>{expanded ? 'Скрыть аккаунт и синхронизацию' : 'Аккаунт и синхронизация'}</Text></Pressable>}
 
       {expanded && <>
         <Text style={styles.caption}>Вход нужен только для синхронизации между устройствами. В гостевом режиме записи хранятся на этом устройстве.</Text>
         {draft === null ? (
           <View style={styles.actions}>
+            {!account.username && account.serverConfigured && !mode && <>
+              <Action label="Войти" onPress={() => openAuth('login')} />
+              <Action label="Создать аккаунт" onPress={() => openAuth('register')} />
+            </>}
             <Action label="Изменить имя" onPress={() => setDraft(nickname ?? account.username ?? '')} />
           </View>
         ) : (

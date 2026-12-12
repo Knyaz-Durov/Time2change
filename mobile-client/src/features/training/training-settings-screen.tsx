@@ -41,7 +41,7 @@ export default function TrainingSettingsScreen() {
               );
             })}
           </View>
-          <Text style={workoutStyles.caption}>Тренировочные дни учитываются в целях КБЖУ.</Text>
+          <Text style={workoutStyles.caption}>{trainingWeekdays.length ? `Тренировок в неделю: ${trainingWeekdays.length}.` : 'Тренировочные дни пока не выбраны.'} Нажми на день, чтобы изменить график.</Text>
         </View>
         <View style={styles.card}>
           <Text style={styles.title}>Сегодня, {todayDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}</Text>
@@ -88,8 +88,8 @@ export default function TrainingSettingsScreen() {
 const styles = StyleSheet.create({
   card: { backgroundColor: palette.surface, borderRadius: 18, borderColor: palette.border, borderWidth: 1, padding: 14, marginBottom: 12, gap: 10 },
   title: { color: palette.text, fontSize: 18, fontWeight: '700' },
-  option: { minWidth: 36, minHeight: 40, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: palette.surfaceRaised },
-  selected: { backgroundColor: '#263f66' },
+  option: { minWidth: 42, minHeight: 46, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: palette.surfaceRaised, borderWidth: 1, borderColor: palette.border },
+  selected: { backgroundColor: palette.accentSoft, borderColor: palette.accent },
   optionText: { color: palette.text, fontSize: 14, fontWeight: '600' },
   exercise: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 8, gap: 2 },
 });

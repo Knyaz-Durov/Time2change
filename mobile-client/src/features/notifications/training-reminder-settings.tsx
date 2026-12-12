@@ -64,14 +64,14 @@ export function TrainingReminderSettings() {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 16, gap: 8, backgroundColor: palette.surface, borderRadius: 18, borderWidth: 1, borderColor: palette.border },
+  card: { padding: 18, gap: 10, backgroundColor: palette.surface, borderRadius: 20, borderWidth: 1, borderColor: palette.border },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { flex: 1, fontSize: 17, fontWeight: '700', color: palette.text },
   caption: { color: palette.muted, fontSize: 13, lineHeight: 19 },
   label: { flex: 1, color: palette.text, fontSize: 15 },
   clock: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   separator: { color: palette.muted },
-  input: { minWidth: 44, minHeight: 44, borderRadius: 10, textAlign: 'center', color: palette.text, backgroundColor: palette.surfaceRaised, fontSize: 17, fontVariant: ['tabular-nums'] },
+  input: { minWidth: 48, minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: palette.border, textAlign: 'center', color: palette.text, backgroundColor: palette.surfaceRaised, fontSize: 18, fontVariant: ['tabular-nums'] },
   action: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   actionText: { color: palette.blue, fontWeight: '600' },
   disabled: { color: palette.muted },

@@ -51,27 +51,27 @@ export function WorkoutLogModal({ target, plannedSets, entry, allowUnmark = fals
             {sets.length > 1 && (
               <Pressable accessibilityRole="button" accessibilityLabel={`Убрать подход ${index + 1}`}
                 onPress={() => setSets((current) => current.length > 1 ? current.filter((_, i) => i !== index) : current)}>
-                <Text style={workoutStyles.danger}>Убрать</Text>
+              <Text style={styles.removeSetText}>Убрать подход</Text>
               </Pressable>
             )}
           </View>
           <View style={workoutStyles.row}>
             <View style={workoutStyles.field}>
-              <Text style={workoutStyles.caption}>Повторения</Text>
+              <Text style={styles.fieldLabel}>Повторения</Text>
               <TextInput value={reps} onChangeText={(text) => change(index, 'reps', text)} keyboardType="number-pad"
-                maxLength={10} style={workoutStyles.input} accessibilityLabel={`Повторения, подход ${index + 1}`} />
+                placeholder="Например, 10" placeholderTextColor={palette.muted} maxLength={10} style={workoutStyles.input} accessibilityLabel={`Число повторений в подходе ${index + 1}`} />
             </View>
             <View style={workoutStyles.field}>
-              <Text style={workoutStyles.caption}>Вес, кг · необязательно</Text>
+              <Text style={styles.fieldLabel}>Вес, кг <Text style={styles.optional}>· необязательно</Text></Text>
               <TextInput value={weight} onChangeText={(text) => change(index, 'weight', text)} keyboardType="decimal-pad"
-                maxLength={10} style={workoutStyles.input} accessibilityLabel={`Вес в килограммах, подход ${index + 1}`} />
+                placeholder="Например, 40" placeholderTextColor={palette.muted} maxLength={10} style={workoutStyles.input} accessibilityLabel={`Вес в килограммах в подходе ${index + 1}`} />
             </View>
           </View>
         </View>
       ))}
       {sets.length < MAX_WORKOUT_SETS && (
-        <Pressable accessibilityRole="button" onPress={() => setSets((current) => current.length < MAX_WORKOUT_SETS ? [...current, emptySet()] : current)}>
-          <Text style={workoutStyles.link}>Добавить подход</Text>
+        <Pressable style={styles.addSet} accessibilityRole="button" onPress={() => setSets((current) => current.length < MAX_WORKOUT_SETS ? [...current, emptySet()] : current)}>
+          <Text style={styles.addSetText}>＋ Добавить подход</Text>
         </Pressable>
       )}
       {confirmUnmark ? (
@@ -95,6 +95,9 @@ export function WorkoutLogModal({ target, plannedSets, entry, allowUnmark = fals
               <Text style={workoutStyles.actionText}>Сохранить черновик</Text>
             </Pressable>
           )}
+          <Pressable style={workoutStyles.action} accessibilityRole="button" onPress={onClose}>
+            <Text style={workoutStyles.actionText}>Отмена</Text>
+          </Pressable>
           {completed && allowUnmark && (
             <Pressable accessibilityRole="button" onPress={() => setConfirmUnmark(true)}>
               <Text style={workoutStyles.danger}>Снять отметку</Text>
@@ -108,6 +111,11 @@ export function WorkoutLogModal({ target, plannedSets, entry, allowUnmark = fals
 
 const styles = StyleSheet.create({
   set: { borderBottomWidth: 1, borderBottomColor: palette.border, paddingBottom: 12, gap: 4 },
-  setHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  setTitle: { color: palette.text, fontSize: 15, fontWeight: '600' },
+  setHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
+  setTitle: { color: palette.text, fontSize: 16, fontWeight: '700' },
+  fieldLabel: { color: palette.text, fontSize: 14, fontWeight: '600' },
+  optional: { color: palette.muted, fontWeight: '400' },
+  removeSetText: { color: '#d99b93', fontSize: 13, fontWeight: '600', paddingVertical: 10, paddingHorizontal: 8 },
+  addSet: { minHeight: 50, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: palette.border, borderRadius: 13, backgroundColor: palette.surfaceRaised },
+  addSetText: { color: palette.accent, fontSize: 15, fontWeight: '700' },
 });

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Time2change",
     "slug": "time2change",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "time2change",
@@ -13,12 +13,12 @@
     "android": {
       "package": "com.knyazdurov.time2change",
       "adaptiveIcon": {
-        "backgroundColor": "#0f1115",
+        "backgroundColor": "#111318",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 2
     },
     "web": {
       "output": "static",
@@ -27,16 +27,21 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-notifications", { "enableRemoteNotifications": false }],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
       [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#111318",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#111318"
           }
         }
       ]

@@ -31,7 +31,7 @@ export default function ProfileScreen() {
     }>
       <View style={styles.profileHeading}>
         <Text style={styles.nickname}>{nickname ?? account.username ?? 'Гость'}</Text>
-        <Text style={styles.subtitle}>Параметры и цели</Text>
+        <Text style={styles.subtitle}>Твой план изменений</Text>
       </View>
       <View style={styles.card}>
         <View style={styles.sexRow}>
@@ -105,15 +105,15 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  profileHeading: { marginBottom: 8 },
-  nickname: { color: palette.text, fontSize: 21, lineHeight: 25, fontWeight: '700' },
-  subtitle: { color: palette.muted, fontSize: 12, marginTop: 2 },
+  profileHeading: { marginBottom: 14, paddingHorizontal: 4 },
+  nickname: { color: palette.text, fontSize: 24, lineHeight: 30, fontWeight: '700' },
+  subtitle: { color: palette.muted, fontSize: 13, marginTop: 3 },
   caption: { color: palette.muted, fontSize: 12, lineHeight: 16, marginTop: 4, marginBottom: 8 },
-  card: { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9, marginBottom: 6 },
+  card: { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1, borderRadius: 20, paddingHorizontal: 15, paddingVertical: 14, marginBottom: 8 },
   activeGoal: { borderColor: palette.blue },
   sexRow: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   measurements: { flexDirection: 'row', gap: 8, marginTop: 5 },
-  measurement: { flex: 1, minWidth: 0, borderRadius: 11, backgroundColor: palette.surfaceRaised, paddingHorizontal: 9, paddingVertical: 6, gap: 1 },
+  measurement: { flex: 1, minWidth: 0, borderRadius: 13, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surfaceRaised, paddingHorizontal: 11, paddingVertical: 9, gap: 3 },
   options: { flexDirection: 'row', gap: 5 },
   option: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 16, backgroundColor: palette.surfaceRaised },
   optionSelected: { backgroundColor: '#263f66' },
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   optionTextSelected: { color: '#bfdbfe', fontWeight: '700' },
   goalCard: { flexDirection: 'column', gap: 8 },
   divider: { height: 1, backgroundColor: palette.border, marginVertical: 9 },
-  goalOption: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 14, borderWidth: 1, borderColor: palette.border, borderRadius: 13, backgroundColor: palette.surface },
+  goalOption: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 11, paddingHorizontal: 15, borderWidth: 1, borderColor: palette.border, borderRadius: 15, backgroundColor: palette.surface },
   goalOptionSelected: { borderColor: palette.blue, backgroundColor: '#17283e' },
   radio: { width: 18, height: 18, borderRadius: 9, borderColor: palette.muted, borderWidth: 1.5 },
   radioSelected: { backgroundColor: palette.blue, borderColor: palette.blue },
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   input: { color: palette.text, fontSize: 16, lineHeight: 19, fontWeight: '700', minWidth: 0, paddingVertical: 1 },
   unit: { color: palette.muted, fontSize: 11 },
   macroGoals: { flexDirection: 'column', gap: 8 },
-  macroCard: { width: '100%', borderWidth: 1, borderColor: palette.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
-  goals: { color: palette.orange, fontSize: 17, lineHeight: 20, fontWeight: '700', marginBottom: 2 },
+  macroCard: { width: '100%', borderWidth: 1, borderColor: palette.border, borderRadius: 15, paddingHorizontal: 15, paddingVertical: 13 },
+  goals: { color: palette.green, fontSize: 20, lineHeight: 24, fontWeight: '700', marginBottom: 3 },
   summary: { color: palette.text, fontSize: 12, lineHeight: 17 },
 });

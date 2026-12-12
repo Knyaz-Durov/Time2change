@@ -43,7 +43,7 @@ export const workoutStyles = StyleSheet.create({
   input: { minHeight: 44, borderRadius: 12, paddingHorizontal: 10, color: palette.text, backgroundColor: palette.surfaceRaised },
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   field: { flexBasis: 105, flexGrow: 1, gap: 4 },
-  action: { minHeight: 44, paddingHorizontal: 12, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceRaised },
+  action: { minHeight: 50, paddingHorizontal: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surfaceRaised },
   actionText: { color: palette.text, fontWeight: '700', textAlign: 'center' },
   primary: { backgroundColor: palette.blue },
   disabled: { opacity: 0.45 },

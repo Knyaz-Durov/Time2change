@@ -15,7 +15,8 @@ export default function AccountSettingsScreen() {
       </Link>
     }>
       <View style={styles.section}>
-        <Text style={styles.heading}>Аккаунт и синхронизация</Text>
+        <Text style={styles.heading}>Аккаунт</Text>
+        <Text style={styles.caption}>Имя, вход и синхронизация данных</Text>
         <LocalAccountCard initiallyExpanded />
       </View>
       <TrainingReminderSettings />
@@ -24,8 +25,9 @@ export default function AccountSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 8 },
+  section: { gap: 5, marginBottom: 8 },
   heading: { color: palette.text, fontSize: 20, fontWeight: '700' },
+  caption: { color: palette.muted, fontSize: 13, lineHeight: 19, marginBottom: 4 },
   backButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 },
   backText: { color: palette.blue, fontSize: 14, fontWeight: '700' },
 });

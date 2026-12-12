@@ -25,7 +25,11 @@ export function TodayWorkout() {
         {dayType === 'training' && (
           exercises.length ? (
             <>
-              <Text style={styles.progress}>Выполнено {completed} из {exercises.length}</Text>
+              <View style={styles.progressCard}>
+                <Text style={styles.progressNumber}>{completed}<Text style={styles.progressTotal}> / {exercises.length}</Text></Text>
+                <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${completed / exercises.length * 100}%` }]} /></View>
+                <Text style={styles.progress}>упражнений выполнено</Text>
+              </View>
               {exercises.map(({ id, name, sets, reps, note }) => {
                 const status = todayLogs.get(id)?.status;
                 return (
@@ -33,9 +37,9 @@ export function TodayWorkout() {
                     <Text style={styles.exerciseName}>{name}</Text>
                     <Text style={workoutStyles.caption}>{sets} × {reps}{note && ` (${note})`}</Text>
                     {status === 'completed' && <Text style={styles.completed}>✓ Выполнено</Text>}
-                    <Pressable accessibilityRole="button" accessibilityHint={name}
+                    <Pressable style={styles.exerciseAction} accessibilityRole="button" accessibilityHint={name}
                       onPress={() => setEditor({ date: today, exerciseId: id, name, plannedSets: sets })}>
-                      <Text style={workoutStyles.link}>
+                      <Text style={styles.exerciseActionText}>
                         {status === 'completed' ? 'Изменить результат' : status === 'draft' ? 'Открыть черновик' : 'Записать подходы'}
                       </Text>
                     </Pressable>
@@ -59,7 +63,14 @@ const styles = StyleSheet.create({
   title: { color: palette.text, fontSize: 20, fontWeight: '700' },
   muscles: { color: palette.text, fontSize: 16, fontWeight: '600' },
   progress: { color: palette.muted, fontSize: 14, marginBottom: 4 },
+  progressCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: palette.surfaceRaised },
+  progressNumber: { color: palette.green, fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  progressTotal: { color: palette.muted, fontSize: 16, fontWeight: '600' },
+  progressTrack: { flex: 1, height: 7, borderRadius: 4, overflow: 'hidden', backgroundColor: palette.border },
+  progressFill: { height: '100%', borderRadius: 4, backgroundColor: palette.green },
   exercise: { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 8, gap: 2 },
   exerciseName: { color: palette.text, fontSize: 15, fontWeight: '600' },
   completed: { color: palette.green, fontSize: 14, fontWeight: '600' },
+  exerciseAction: { minHeight: 46, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: 13, borderRadius: 12, backgroundColor: palette.surfaceRaised, marginTop: 4 },
+  exerciseActionText: { color: palette.text, fontSize: 14, fontWeight: '700' },
 });

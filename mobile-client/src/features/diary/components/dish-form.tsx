@@ -45,8 +45,8 @@ export function DishForm({ initial, onSubmit }: Props) {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.fields}>
       <Text style={styles.hint}>{initial
-        ? 'Измени КБЖУ съеденного количества.'
-        : 'Введи КБЖУ с упаковки или на одну порцию. Калории можно рассчитать по БЖУ.'}</Text>
+        ? 'Измени состав и количество съеденного.'
+        : 'Введи значения с упаковки. Если калории оставить пустыми, рассчитаем их по БЖУ.'}</Text>
       <Text style={styles.label}>Название</Text>
       <TextInput
         style={styles.input}
@@ -109,9 +109,7 @@ export function DishForm({ initial, onSubmit }: Props) {
             accessibilityLabel={byWeight ? 'Съеденный вес в граммах' : 'Количество порций'}
           />
           {!validQuantity && <Text style={styles.hint}>{byWeight ? 'Укажи от 1 до 3000 г' : 'Укажи от 1 до 99 порций'}</Text>}
-          {canSubmit && factor !== 1 && (
-            <Text style={styles.hint}>Итого {total.calories} ккал · Б {total.protein} · Ж {total.fat} · У {total.carbs}</Text>
-          )}
+          {canSubmit && <View style={styles.total}><Text style={styles.totalLabel}>В дневник добавится</Text><Text style={styles.totalValue}>{total.calories} ккал</Text><Text style={styles.totalMacros}>Б {total.protein} г · Ж {total.fat} г · У {total.carbs} г</Text></View>}
         </>
       )}
       <Pressable
@@ -129,13 +127,17 @@ const styles = StyleSheet.create({
   fields: { gap: 8, paddingBottom: 4 },
   hint: { color: palette.muted, fontSize: 13, lineHeight: 19, marginBottom: 6 },
   label: { color: palette.muted, fontSize: 13 },
-  input: { minHeight: 46, borderRadius: 12, paddingHorizontal: 12, color: palette.text, backgroundColor: palette.surfaceRaised },
+  input: { minHeight: 48, borderRadius: 14, paddingHorizontal: 14, color: palette.text, backgroundColor: palette.surfaceRaised, borderWidth: 1, borderColor: palette.border, fontSize: 16 },
   basis: { flexDirection: 'row', gap: 6, marginTop: 4 },
   option: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: palette.surfaceRaised },
-  selected: { backgroundColor: '#263f66' },
+  selected: { backgroundColor: '#23364f' },
   optionText: { color: palette.text, fontSize: 13 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 },
   field: { flexBasis: '46%', flexGrow: 1, gap: 5 },
+  total: { gap: 3, padding: 14, borderRadius: 14, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border },
+  totalLabel: { color: palette.muted, fontSize: 12 },
+  totalValue: { color: palette.orange, fontSize: 20, fontWeight: '700' },
+  totalMacros: { color: palette.text, fontSize: 13 },
   primary: { minHeight: 48, marginTop: 8, borderRadius: 14, backgroundColor: palette.blue, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.45 },
   primaryText: { color: '#fff', fontWeight: '700' },
