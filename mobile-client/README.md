@@ -68,3 +68,9 @@ Guest use is the default and does not require an account. Open the account contr
 Guest data and each account's offline copy are stored separately. An empty account can import a copy of the guest workspace from Profile. Edits are saved locally before being uploaded, and sync attempts resume when the app returns to the foreground. Profile also has a manual sync action.
 
 If a different server revision conflicts with local edits, the app keeps both copies and pauses uploads. It does not merge conflicting snapshots automatically. Signing out hides that account's local copy and leaves pending edits available after signing back into the same account.
+
+## Food photo recognition
+
+Sign in and open **Add food → By photo**. Take a picture on a phone or choose an image from the gallery or browser. Meal photos suggest catalog search terms. Nutrition labels can fill in editable values per 100 g. Confirm the products or label values and enter the portion weight before saving.
+
+The client uses the account server configured in `EXPO_PUBLIC_API_URL`. Enable recognition with `OPENAI_API_KEY` on that server as described in the [server setup](../server/README.md). Never add this key to the mobile or web environment. An existing standalone Android installation needs a new build to include the image picker.

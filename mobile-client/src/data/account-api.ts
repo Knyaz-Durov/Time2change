@@ -41,9 +41,19 @@ export class AccountApiError extends Error {
   }
 }
 
-async function request(origin: string, pathname: string, method: string, token?: string, body?: unknown): Promise<unknown> {
+async function request(
+  origin: string,
+  pathname: string,
+  method: string,
+  token?: string,
+  body?: unknown,
+  { signal, timeoutMs = 12000 }: { signal?: AbortSignal; timeoutMs?: number } = {},
+): Promise<unknown> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener('abort', abort);
+  const timeout = setTimeout(abort, timeoutMs);
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -59,7 +69,15 @@ async function request(origin: string, pathname: string, method: string, token?:
     return response.status === 204 ? undefined : await response.json();
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener('abort', abort);
   }
+}
+
+export function postAccountRequest(
+  session: Session, pathname: string, body: unknown, options?: { signal?: AbortSignal; timeoutMs?: number },
+): Promise<unknown> {
+  if (!isSession(session)) throw new AccountApiError(401);
+  return request(session.origin, pathname, 'POST', session.token, body, options);
 }
 
 export function isSession(value: unknown): value is Session {

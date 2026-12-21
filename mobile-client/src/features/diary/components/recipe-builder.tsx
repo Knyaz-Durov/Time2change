@@ -6,7 +6,7 @@ import { useAppStore } from '@/state/app-store';
 import { products, type Product } from '../products';
 import { measureLabel, measureToGrams, supportsVolumeMeasure } from '../volume';
 
-type Props = { onSubmit: (dish: DishInput) => void };
+type Props = { onSubmit: (dish: DishInput) => void; photoSuggestions?: string[] };
 type Ingredient = {
   key: number;
   product: Product;
@@ -45,11 +45,11 @@ function ingredientMacros(product: Product, grams: number): Macros {
   };
 }
 
-export function RecipeBuilder({ onSubmit }: Props) {
+export function RecipeBuilder({ onSubmit, photoSuggestions }: Props) {
   const { customProducts, recipes, addRecipe, updateRecipe, removeRecipe } = useAppStore();
   const catalog = useMemo<Product[]>(() => [...products, ...customProducts], [customProducts]);
   const [view, setView] = useState<'builder' | 'saved'>('builder');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(photoSuggestions ? 'Блюдо по фото' : '');
   const [search, setSearch] = useState('');
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [cookedWeight, setCookedWeight] = useState('');
@@ -60,11 +60,13 @@ export function RecipeBuilder({ onSubmit }: Props) {
 
   const matches = useMemo(() => {
     const query = normalize(search);
-    const found = query
-      ? catalog.filter((item) => normalize(`${item.name} ${item.category}`).includes(query))
-      : catalog;
+    const words = photoSuggestions ? query.split(/\s+/).filter(Boolean) : [query];
+    const found = query ? catalog.filter((item) => {
+      const description = normalize(`${item.name} ${item.category}`);
+      return words.every((word) => description.includes(word));
+    }) : catalog;
     return found.slice(0, 8);
-  }, [catalog, search]);
+  }, [catalog, photoSuggestions, search]);
 
   const normalizedIngredients = ingredients.map((item) => {
     const quantity = parseAmount(item.quantity);
@@ -111,7 +113,7 @@ export function RecipeBuilder({ onSubmit }: Props) {
 
   const addIngredient = (item: Product) => {
     Keyboard.dismiss();
-    setIngredients((current) => [...current, { key: nextKey, product: item, quantity: '100', unit: 'g' }]);
+    setIngredients((current) => [...current, { key: nextKey, product: item, quantity: photoSuggestions ? '' : '100', unit: 'g' }]);
     setNextKey((current) => current + 1);
     setSearch('');
   };
@@ -187,7 +189,7 @@ export function RecipeBuilder({ onSubmit }: Props) {
       fat: round(total.fat * factor),
       carbs: round(total.carbs * factor),
     };
-    const entryName = servingWeight
+    const entryName = photoSuggestions ? name.trim() : servingWeight
       ? `${name.trim()} · порция ${round(portionAmount)} г`
       : `${name.trim()} · весь рецепт`;
     onSubmit({ name: entryName, ...savedMacros });
@@ -223,12 +225,12 @@ export function RecipeBuilder({ onSubmit }: Props) {
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-      <View style={styles.viewTabs}>
+      {!photoSuggestions && <View style={styles.viewTabs}>
         <Pressable style={styles.secondaryButton} onPress={() => setView('saved')} accessibilityRole="button">
           <Text style={styles.secondaryText}>Мои рецепты ({recipes.length})</Text>
         </Pressable>
         {editingRecipeId && <Text style={styles.hint}>Редактируется сохранённый рецепт</Text>}
-      </View>
+      </View>}
       <Text style={styles.label}>Название блюда</Text>
       <TextInput style={styles.input} value={name} onChangeText={setName} maxLength={100} placeholder="Например, сырники" placeholderTextColor={palette.muted} accessibilityLabel="Название рецепта" />
 
@@ -281,8 +283,21 @@ export function RecipeBuilder({ onSubmit }: Props) {
       })}
 
       <Text style={styles.label}>Найти продукт в каталоге и добавить</Text>
+      {photoSuggestions && (
+        <View style={styles.results}>
+          <Text style={styles.hint}>ИИ предложил продукты ниже. Выбери подходящие в каталоге и укажи съеденный вес каждого.</Text>
+          <View style={styles.suggestions}>
+            {photoSuggestions.map((item) => (
+              <Pressable key={item} style={styles.smallButton} onPress={() => setSearch(item)} accessibilityRole="button">
+                <Text style={styles.secondaryText}>{item}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
       <TextInput style={styles.input} value={search} onChangeText={setSearch} placeholder="Например, мука или яйцо сырое" placeholderTextColor={palette.muted} autoCorrect={false} accessibilityLabel="Поиск ингредиента для рецепта" />
       <View style={styles.results}>
+        {matches.length === 0 && <Text style={styles.hint}>Совпадений нет. Попробуй более короткое название.</Text>}
         {matches.map((item) => (
           <Pressable key={item.id} style={styles.result} onPress={() => addIngredient(item)} accessibilityRole="button">
             <View style={styles.resultInfo}>
@@ -297,27 +312,31 @@ export function RecipeBuilder({ onSubmit }: Props) {
       <View style={styles.summary}>
         <Text style={styles.sectionTitle}>Итого по ингредиентам</Text>
         <Text style={styles.total}>{formatMacros(macros)}</Text>
-        <Text style={styles.hint}>Масса ингредиентов до готовки: {round(totalWeight)} г</Text>
+        <Text style={styles.hint}>{photoSuggestions ? 'Вес порции' : 'Масса ингредиентов до готовки'}: {round(totalWeight)} г</Text>
       </View>
 
-      <Text style={styles.label}>Вес готового блюда, г (необязательно)</Text>
-      <TextInput style={styles.input} value={cookedWeight} onChangeText={(value) => { if (/^\d*(?:[.,]\d{0,2})?$/.test(value)) setCookedWeight(value); }} keyboardType="decimal-pad" maxLength={8} placeholder="Укажи после приготовления для КБЖУ на 100 г" placeholderTextColor={palette.muted} accessibilityLabel="Вес готового блюда в граммах" />
-      {!validCookedWeight && <Text style={styles.error}>Укажи вес готового блюда больше нуля.</Text>}
-      {cookedWeight && cookedPer100g && <Text style={styles.total}>На 100 г готового: {formatMacros(cookedPer100g)}</Text>}
-      <Text style={styles.hint}>Вода меняет вес и КБЖУ на 100 г, но не общий КБЖУ. Учти добавленное масло.</Text>
+      {!photoSuggestions && (
+        <>
+          <Text style={styles.label}>Вес готового блюда, г (необязательно)</Text>
+          <TextInput style={styles.input} value={cookedWeight} onChangeText={(value) => { if (/^\d*(?:[.,]\d{0,2})?$/.test(value)) setCookedWeight(value); }} keyboardType="decimal-pad" maxLength={8} placeholder="Укажи после приготовления для КБЖУ на 100 г" placeholderTextColor={palette.muted} accessibilityLabel="Вес готового блюда в граммах" />
+          {!validCookedWeight && <Text style={styles.error}>Укажи вес готового блюда больше нуля.</Text>}
+          {cookedWeight && cookedPer100g && <Text style={styles.total}>На 100 г готового: {formatMacros(cookedPer100g)}</Text>}
+          <Text style={styles.hint}>Вода меняет вес и КБЖУ на 100 г, но не общий КБЖУ. Учти добавленное масло.</Text>
 
-      <Text style={styles.label}>Вес съеденной порции для дневника, г (необязательно)</Text>
-      {!cookedWeight && <Text style={styles.hint}>Если вес готового блюда не указан, расчёт порции будет ориентироваться на сырой вес ингредиентов и будет приблизительным.</Text>}
-      <TextInput style={styles.input} value={servingWeight} onChangeText={(value) => { if (/^\d*(?:[.,]\d{0,2})?$/.test(value)) setServingWeight(value); }} keyboardType="decimal-pad" maxLength={8} placeholder="Пусто — добавить весь рецепт" placeholderTextColor={palette.muted} accessibilityLabel="Вес порции для дневника в граммах" />
-      {!validPortion && <Text style={styles.error}>Вес порции должен быть не больше веса готового блюда.</Text>}
-      {portionMacros && <Text style={styles.total}>Порция: {formatMacros(portionMacros)}</Text>}
+          <Text style={styles.label}>Вес съеденной порции для дневника, г (необязательно)</Text>
+          {!cookedWeight && <Text style={styles.hint}>Если вес готового блюда не указан, расчёт порции будет ориентироваться на сырой вес ингредиентов и будет приблизительным.</Text>}
+          <TextInput style={styles.input} value={servingWeight} onChangeText={(value) => { if (/^\d*(?:[.,]\d{0,2})?$/.test(value)) setServingWeight(value); }} keyboardType="decimal-pad" maxLength={8} placeholder="Пусто — добавить весь рецепт" placeholderTextColor={palette.muted} accessibilityLabel="Вес порции для дневника в граммах" />
+          {!validPortion && <Text style={styles.error}>Вес порции должен быть не больше веса готового блюда.</Text>}
+          {portionMacros && <Text style={styles.total}>Порция: {formatMacros(portionMacros)}</Text>}
+        </>
+      )}
 
       <View style={styles.rowButtons}>
-        <Pressable style={[styles.secondaryButton, (!name.trim() || !hasValidIngredients || !validCookedWeight) && styles.disabled]} disabled={!name.trim() || !hasValidIngredients || !validCookedWeight} onPress={saveReusableRecipe} accessibilityRole="button">
+        {!photoSuggestions && <Pressable style={[styles.secondaryButton, (!name.trim() || !hasValidIngredients || !validCookedWeight) && styles.disabled]} disabled={!name.trim() || !hasValidIngredients || !validCookedWeight} onPress={saveReusableRecipe} accessibilityRole="button">
           <Text style={styles.secondaryText}>{editingRecipeId ? 'Обновить рецепт' : 'Сохранить рецепт'}</Text>
-        </Pressable>
+        </Pressable>}
         <Pressable style={[styles.primary, !canSubmit && styles.disabled]} disabled={!canSubmit} accessibilityRole="button" onPress={submitToDiary}>
-          <Text style={styles.primaryText}>{servingWeight ? 'Добавить порцию в дневник' : 'Добавить весь рецепт в дневник'}</Text>
+          <Text style={styles.primaryText}>{photoSuggestions || servingWeight ? 'Добавить порцию в дневник' : 'Добавить весь рецепт в дневник'}</Text>
         </Pressable>
       </View>
       {!!saveMessage && <Text style={styles.savedMessage}>{saveMessage}</Text>}
@@ -352,6 +371,7 @@ const styles = StyleSheet.create({
   gramsInput: { width: 58, minHeight: 38, borderRadius: 8, paddingHorizontal: 6, color: palette.text, backgroundColor: palette.surface },
   remove: { color: palette.muted, fontSize: 22, paddingHorizontal: 3 },
   results: { gap: 5 },
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   result: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 9, borderRadius: 10, backgroundColor: palette.surfaceRaised },
   resultInfo: { flex: 1, gap: 3 },
   add: { color: '#bfdbfe', fontSize: 20, paddingHorizontal: 4 },

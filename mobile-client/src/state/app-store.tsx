@@ -11,7 +11,7 @@ import { StorageStatus } from '@/shared/ui/storage-status';
 import { useAccountData } from './use-account-data';
 
 type AppStore = AppData & {
-  account: Pick<ReturnType<typeof useAccountData>, 'username' | 'serverConfigured' | 'syncStatus' | 'signIn' | 'signOut' | 'syncNow' | 'canImportGuest' | 'importGuest'>;
+  account: Pick<ReturnType<typeof useAccountData>, 'username' | 'serverConfigured' | 'syncStatus' | 'signIn' | 'signOut' | 'syncNow' | 'canImportGuest' | 'importGuest' | 'analyzeFoodPhoto'>;
   updateNickname: (nickname: string | null) => void;
   today: string;
   todayDishes: Dish[];

@@ -28,12 +28,25 @@ The unit stores the database in the user's state directory (usually `~/.local/st
 | `POST /api/v1/auth/register` | `{username,password}` | `201` with `{token,username,accountId}` |
 | `POST /api/v1/auth/login` | `{username,password}` | `200` with `{token,username,accountId}` |
 | `POST /api/v1/auth/logout` | Bearer token | `204` |
+| `POST /api/v1/nutrition/photo` | Bearer token and `{mode,imageBase64}` | `200` with `{kind,ingredients,label}` |
 | `GET /api/v1/sync` | Bearer token | `200` with `{revision,data}` |
 | `PUT /api/v1/sync` | Bearer token and `{baseRevision,data}` | `200` with `{revision}` |
 
 Send JSON bodies as `Content-Type: application/json` and use `Authorization: Bearer <token>` for authenticated routes. Usernames are trimmed, normalized to NFC and lowercased. They contain 3–32 Latin or Cyrillic letters, ASCII digits or `._-`, with at least one letter or digit. Passwords contain 8–128 Unicode characters and are hashed as entered with scrypt and a random salt. `accountId` is the account's stable opaque UUID. Each session lasts 30 days or until logout. The database stores token hashes. Registration and login accept bodies up to 4 KiB.
 
 A new account has `revision: 0` and `data: null`. Updates accept a JSON object in `data` and a request body up to 2 MiB. A successful write increments the revision. A stale base revision returns `409` with `{"error":"revision_conflict"}`. Fetch the latest revision and resolve the conflict before retrying.
+
+## Photo recognition
+
+Set `OPENAI_API_KEY` in the server process environment (or in the user service's private environment file, mode 0600). The default Responses API model is `gpt-6.1-terra`. To select another model with image input and strict structured output, set `OPENAI_FOOD_MODEL`. The client uses its existing API URL and account session. Keep the key out of Expo configuration and source control.
+
+Supply a JPEG as raw Base64, up to 4,194,304 characters (3 MiB decoded). Configure the reverse proxy to accept the JSON envelope as well and allow more than 45 seconds for the response. On request, the server sends the image to OpenAI with `store: false`. Time2change does not log the image or save it in SQLite.
+
+- `mode: "meal"` returns Russian ingredient names in `ingredients` and `label: null`.
+- `mode: "label"` returns an empty ingredient list and a label with `name`, `calories` (kcal), `protein`, `fat` and `carbs` (grams), all per 100 g.
+- Unrecognized inputs and refusals return `{"kind":"unknown","ingredients":[],"label":null}`.
+
+There is one simultaneous request per account and a maximum of four overall. An in-memory rolling hourly limit allows 12 attempts per account and 100 per server process. These counters restart with the server. Missing configuration returns 503; limits return 429, oversized uploads 413 and provider failures 502 or 504. The caller reviews the response before saving a diary entry.
 
 ## Deployment and backups
 

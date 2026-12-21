@@ -7,12 +7,13 @@ import { DishForm } from './dish-form';
 import { ProductPicker } from './product-picker';
 import { RecipeBuilder } from './recipe-builder';
 import { CustomProductsManager } from './custom-products-manager';
+import { FoodPhotoForm } from './food-photo-form';
 
 type Props = { date: string; dish?: Dish; onClose: () => void };
 
 export function AddDishModal({ date, dish, onClose }: Props) {
   const { addDish, updateDish } = useAppStore();
-  const [tab, setTab] = useState<'catalog' | 'recipe' | 'products' | 'custom'>('catalog');
+  const [tab, setTab] = useState<'catalog' | 'recipe' | 'products' | 'custom' | 'photo'>('catalog');
   const submit = (entry: DishInput) => {
     if (dish) updateDish(dish.id, entry);
     else addDish(date, entry);
@@ -38,7 +39,7 @@ export function AddDishModal({ date, dish, onClose }: Props) {
           </View>
           {!dish && (
             <View style={styles.tabs}>
-              {([['catalog', 'Продукты'], ['custom', 'КБЖУ вручную'], ['recipe', 'Рецепт'], ['products', 'Мои продукты']] as const).map(([id, label]) => (
+              {([['catalog', 'Продукты'], ['photo', 'По фото'], ['custom', 'КБЖУ вручную'], ['recipe', 'Рецепт'], ['products', 'Мои продукты']] as const).map(([id, label]) => (
                 <Pressable
                   key={id}
                   style={[styles.tab, tab === id && styles.active]}
@@ -52,11 +53,13 @@ export function AddDishModal({ date, dish, onClose }: Props) {
           )}
           {tab === 'catalog' && !dish
             ? <ProductPicker onSubmit={submit} />
-            : tab === 'recipe' && !dish
-              ? <RecipeBuilder onSubmit={submit} />
-              : tab === 'products' && !dish
-                ? <CustomProductsManager onClose={() => setTab('catalog')} />
-              : <DishForm initial={dish} onSubmit={submit} />}
+            : tab === 'photo' && !dish
+              ? <FoodPhotoForm onSubmit={submit} />
+              : tab === 'recipe' && !dish
+                ? <RecipeBuilder onSubmit={submit} />
+                : tab === 'products' && !dish
+                  ? <CustomProductsManager onClose={() => setTab('catalog')} />
+                  : <DishForm initial={dish} onSubmit={submit} />}
         </View>
       </KeyboardAvoidingView>
     </Modal>

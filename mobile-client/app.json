@@ -2,7 +2,7 @@
   "expo": {
     "name": "Time2change",
     "slug": "time2change",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "time2change",
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "output": "static",
@@ -27,6 +27,14 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Разрешите Time2change фотографировать блюда и этикетки.",
+          "photosPermission": "Разрешите Time2change выбрать фото блюда или этикетки.",
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-notifications",
         {

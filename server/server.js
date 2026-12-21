@@ -4,6 +4,9 @@ const { join, resolve } = require('node:path');
 const { createAuthLimiter, getTokenHash, hashPassword, newSession, parseCredentials, verifyPassword } = require('./auth');
 const { openDatabase } = require('./database');
 
+const { RequestError } = require('./request-error');
+const { MAX_IMAGE_CHARS, reservePhotoSlot, recognizePhoto } = require('./food-photo');
+
 const host = '127.0.0.1';
 const portText = process.env.PORT ?? '3000';
 const port = Number(portText);
@@ -16,14 +19,8 @@ const routes = new Map([
   ['/api/v1/auth/login', ['POST']],
   ['/api/v1/auth/logout', ['POST']],
   ['/api/v1/sync', ['GET', 'PUT']],
+  ['/api/v1/nutrition/photo', ['POST']],
 ]);
-
-class RequestError extends Error {
-  constructor(status, code) {
-    super(code);
-    this.status = status;
-  }
-}
 
 function sendJson(response, status, payload) {
   response.writeHead(status, {
@@ -139,6 +136,23 @@ async function handleRequest(db, request, response) {
   if (pathname === '/api/v1/auth/logout') {
     db.deleteSession(tokenHash);
     sendNoContent(response);
+    return;
+  }
+  if (pathname === '/api/v1/nutrition/photo') {
+    if (!process.env.OPENAI_API_KEY?.trim()) throw new RequestError(503, 'photo_not_configured');
+    const release = reservePhotoSlot(accountId);
+    const controller = new AbortController();
+    const onClose = () => controller.abort();
+    response.once('close', onClose);
+    try {
+      const body = await readJson(request, MAX_IMAGE_CHARS + 1024);
+      requireSession(db, tokenHash);
+      const result = await recognizePhoto(body, controller.signal);
+      sendJson(response, 200, result);
+    } finally {
+      response.off('close', onClose);
+      release();
+    }
     return;
   }
   if (request.method === 'GET') {

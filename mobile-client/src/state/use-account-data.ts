@@ -8,6 +8,7 @@ import {
   emptyAppData, loadAccountSnapshot, loadAppData, saveAccountSnapshot, saveAppData,
   type AccountSnapshot,
 } from '@/data/app-storage';
+import { analyzeFoodPhoto as requestFoodPhoto, type FoodPhotoMode } from '@/data/food-photo-api';
 import { loadSession, storeSession } from '@/data/session-storage';
 import type { AppData } from '@/domain/types';
 
@@ -265,12 +266,21 @@ export function useAccountData() {
     else if (guestRef.current) void rememberWrite(saveAppData(guestRef.current));
   };
 
+  const analyzeFoodPhoto = useCallback(async (imageBase64: string, mode: FoodPhotoMode, signal?: AbortSignal) => {
+    const activeSession = accountRef.current?.session;
+    if (!activeSession || operationRef.current || statusRef.current === 'expired') {
+      throw new AccountApiError(401);
+    }
+    return requestFoodPhoto(activeSession, imageBase64, mode, signal);
+  }, []);
+
   return {
     data: ready ? account?.snapshot.data ?? guest : null,
     workspaceKey: session?.accountId ?? 'guest',
     setData,
     username: session?.username ?? null,
     serverConfigured: apiOrigin !== null,
+    analyzeFoodPhoto,
     syncStatus,
     signIn,
     signOut,

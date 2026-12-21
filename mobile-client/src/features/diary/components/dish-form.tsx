@@ -9,22 +9,23 @@ const fields = [
   ['fat', 'Жиры, г'], ['carbs', 'Углеводы, г'],
 ] as const;
 
-type Props = { initial?: DishInput; onSubmit: (dish: DishInput) => void };
+type Props = { initial?: DishInput; photoLabel?: DishInput; onSubmit: (dish: DishInput) => void };
 
 function parseAmount(text: string): number {
   return Number(text.replace(',', '.'));
 }
 
-export function DishForm({ initial, onSubmit }: Props) {
-  const [name, setName] = useState(initial?.name ?? '');
-  const [basis, setBasis] = useState<'portion' | 'per100g'>('portion');
+export function DishForm({ initial, photoLabel, onSubmit }: Props) {
+  const values = initial ?? photoLabel;
+  const [name, setName] = useState(values?.name ?? '');
+  const [basis, setBasis] = useState<'portion' | 'per100g'>(photoLabel ? 'per100g' : 'portion');
   const [portions, setPortions] = useState('1');
-  const [grams, setGrams] = useState('100');
+  const [grams, setGrams] = useState(photoLabel ? '' : '100');
   const [amounts, setAmounts] = useState<Record<keyof Macros, string>>({
-    calories: initial ? String(initial.calories) : '',
-    protein: initial ? String(initial.protein) : '',
-    fat: initial ? String(initial.fat) : '',
-    carbs: initial ? String(initial.carbs) : '',
+    calories: values ? String(values.calories) : '',
+    protein: values ? String(values.protein) : '',
+    fat: values ? String(values.fat) : '',
+    carbs: values ? String(values.carbs) : '',
   });
   const protein = parseAmount(amounts.protein);
   const fat = parseAmount(amounts.fat);
@@ -37,14 +38,16 @@ export function DishForm({ initial, onSubmit }: Props) {
   const validQuantity = !!initial || (quantity >= 1 && quantity <= (byWeight ? 3000 : 99));
   const canSubmit = name.trim().length > 0
     && validQuantity
-    && Object.values(amounts).some((value) => /\d/.test(value))
+    && (photoLabel ? Object.values(amounts).every((value) => /\d/.test(value)) : Object.values(amounts).some((value) => /\d/.test(value)))
     && [calories, protein, fat, carbs].every(Number.isFinite);
   const macros = { calories, protein, fat, carbs };
   const total = initial ? macros : scaleMacros(macros, factor);
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.fields}>
-      <Text style={styles.hint}>{initial
+      <Text style={styles.hint}>{photoLabel
+        ? 'Сверь КБЖУ на 100 г с этикеткой и укажи съеденный вес.'
+        : initial
         ? 'Измени состав и количество съеденного.'
         : 'Введи значения с упаковки. Если калории оставить пустыми, рассчитаем их по БЖУ.'}</Text>
       <Text style={styles.label}>Название</Text>
@@ -57,7 +60,7 @@ export function DishForm({ initial, onSubmit }: Props) {
         placeholderTextColor={palette.muted}
         accessibilityLabel="Название продукта или блюда"
       />
-      {!initial && (
+      {!initial && !photoLabel && (
         <View style={styles.basis}>
           {([['portion', 'На порцию'], ['per100g', 'На 100 г']] as const).map(([value, label]) => (
             <Pressable
